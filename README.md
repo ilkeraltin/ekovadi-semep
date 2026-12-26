@@ -1,10 +1,10 @@
-# EkoVadi · UNESCO-SEMEP (v1.7.0)
+# EkoVadi · UNESCO-SEMEP (v1.8.0)
 
 Su, ekosistem ve teknoloji temalı, tarayıcıda çalışan üç boyutlu bir geri dönüşüm oyunu. Beş bölüm boyunca 140 atığı topla, vadiyi canlandır ve her bölümün sonunda atıkları geri dönüşüm merkezine götür.
 
 ## Çevrimdışı oynamak
 
-- **Proje klasöründe** `index.html` dosyasını WebGL destekli güncel bir tarayıcıda aç. Kurulum ve internet gerekmez. `assets/`, `vendor/`, `navigation.js` ve `style.css` aynı dizinde kalmalı.
+- **Proje klasöründe** `index.html` dosyasını WebGL destekli güncel bir tarayıcıda aç. Kurulum ve internet gerekmez. `assets/`, `vendor/`, `navigation.js`, `wildlife.js` ve `style.css` aynı dizinde kalmalı.
 - **Tek dosya olarak paylaşmak için** proje kökünde `python3 tools/build-offline.py` çalıştır. Oluşan `dist/ekovadi-offline.html` tüm görselleri, yazı tiplerini, oyun kodunu ve lisansları içerir. Bu dosya tek başına taşınabilir. Python sadece dosyayı oluştururken gerekir.
 - **Telefonda** yerel HTML dosyasını açabilen bir tarayıcı kullan. Dosya önizleme uygulamaları JavaScript çalıştırmayabilir. HTTPS üzerinden barındırılan klasör sürümünü ilk kez internetle açıp dosyaların yüklenmesini bekledikten sonra aynı tarayıcıda aynı adrese çevrimdışı dönebilirsin. Site verileri silinirse yeniden bağlantı gerekir.
 
@@ -31,6 +31,8 @@ Atıklar ve görevler yaklaştığında etkinleşir. Haritada renkli daireler at
 
 Menüler, rota seçimi, seri bonusu, merkeze dönme zamanı ve bölüm sonundaki değişimler için kısa sesler kullanılır. Web Audio ile üretilen efektlere Sound ile hazırlanan kısa dokunuş, damla ve hışırtı sesleri eşlik eder. Bu kayıtlar (`assets/feedback.mp3`) tek dosyalık sürüme ve çevrimdışı önbelleğe dahildir. Proje klasöründen `index.html` doğrudan açıldığında tarayıcının yerel dosya erişim kısıtları nedeniyle efektlerin yalnızca Web Audio katmanı çalar.
 
+**Vadideki canlılar** · Çayır yeşerdikçe çiçeklerin çevresinde kelebekler belirir. Vadi canlandıkça daha çok kırlangıç görebilirsin. İkinci bölümde son plastik şişeyi aldığında balıklar yüzmeye başlar ve sonraki bölümlerde derede kalır. Hareketi azalt ayarı açıksa canlıları sabit görürsün.
+
 **Vadi sesleri** · Adımlar yürüyüş hızını izler. Çimde ve ahşap köprüde farklı sesler duyulur. Su sesi dereye yaklaştıkça belirginleşir. Vadi yeşerdikçe yaprak hışırtısı artar ve aralıklı kuş sesleri duyulur. Duraklatma menüsündeki **Efektler** düğmesi doğa seslerini ve oyun efektlerini birlikte kontrol eder. Müziği kapatıp yalnızca vadiyi dinleyebilirsin.
 
 **Dereyi temizlemek için** ikinci bölümde suyun üstündeki şişeye veya haritadaki sarı noktasına dokun. Karakterin kıyıya yürür ve şişeyi otomatik olarak toplar. Kendin de kıyıya yaklaşabilirsin. Dere sayacındaki 5 şişe, bölümdeki 24 atığın içindedir.
@@ -54,6 +56,8 @@ Mavi kağıt kutusu 10, gri metal 15, yeşil cam 20, sarı plastik 15 ve kırmı
 Oyun HTML, CSS ve JavaScript kullanır. Three.js r160 ve Nunito yerel olarak paketlenmiştir. Kaynak adresleri ve dosya özetleri [vendor/sources.json](vendor/sources.json) içinde, ilgili lisanslar [Three.js](vendor/THREE-LICENSE.txt) ve [Nunito](vendor/NUNITO-LICENSE.txt) dosyalarındadır.
 
 Sound ile hazırlanan çim ve ahşap adımları, dere, yaprak ve kuş kayıtları tek bir ses dosyasında birleştirildi. `assets/nature.js`, bu MP3 kaydını ve her sesin saniye cinsinden başlangıç ve süresini içerir. Böylece klasörden doğrudan açılan oyun da kayıtları yerel ağ isteği olmadan çözebilir.
+
+`wildlife.js` her tür için bir Three.js `InstancedMesh` kullanır. Kanatlar ve kuyruklar aynı modelin parçasıdır. Mobilde aynı anda en fazla 8 kırlangıç, 16 kelebek ve 12 balık çizilir. Canlılar var olan oyun döngüsünde güncellenir.
 
 Klasör sürümü güncellenirken `sw.js` içindeki `RELEASE` değerini değiştir ve yeni yerel dosyaları `ASSETS` listesine ekle. Önce dosyaları, sonra hizmet çalışanını güncelle. Açık oyun sekmeleri kapanınca yeni önbellek devreye girer. Tek dosyalık sürümü kaynaklardan tekrar oluştur.
 

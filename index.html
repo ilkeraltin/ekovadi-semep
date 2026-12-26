@@ -257,11 +257,12 @@
 
   <script src="vendor/three.min.js"></script>
   <script src="navigation.js"></script>
+  <script src="wildlife.js"></script>
   <script src="assets/nature.js"></script>
   <script>
     'use strict';
     const $ = id => document.getElementById(id);
-    const APP_VERSION = 'v1.7.0';
+    const APP_VERSION = 'v1.8.0';
     $('start-version').textContent = APP_VERSION;
     $('help-version').textContent = APP_VERSION + ' · UNESCO-SEMEP';
     const loadingTimer = setTimeout(() => {
@@ -355,7 +356,7 @@
         bushScale: 0.32, flowerScale: 0.32,
         cloudColor: 0xc2c3be,
         barkColor: 0x774c32, mountainColor: 0x6c7474,
-        dustOpacity: 0.30, birdVis: 0.0, butterflyVis: 0.0, lilyVis: 0.0,
+        dustOpacity: 0.30, birdVis: 0.0, butterflyVis: 0.18, lilyVis: 0.0,
         exposure: 1.00
       },
       { // 2: Water returns, olive damp meadow
@@ -369,7 +370,7 @@
         bushScale: 0.56, flowerScale: 0.58,
         cloudColor: 0xdce5e8,
         barkColor: 0x65503e, mountainColor: 0x69808a,
-        dustOpacity: 0.08, birdVis: 0.25, butterflyVis: 0.0, lilyVis: 0.2,
+        dustOpacity: 0.08, birdVis: 0.42, butterflyVis: 0.36, lilyVis: 0.2,
         exposure: 1.03
       },
       { // 3: Sprouting ecosystem, crisp green & soft sky
@@ -383,7 +384,7 @@
         bushScale: 0.80, flowerScale: 0.65,
         cloudColor: 0xf1f6fa,
         barkColor: 0x6c5139, mountainColor: 0x5f859b,
-        dustOpacity: 0.0, birdVis: 0.65, butterflyVis: 0.45, lilyVis: 0.65,
+        dustOpacity: 0.0, birdVis: 0.70, butterflyVis: 0.65, lilyVis: 0.65,
         exposure: 1.07
       },
       { // 4: Smart tech & bright sky
@@ -2894,7 +2895,7 @@
     scene.add(guideArrow);
 
     // =========================================================================
-    // 10. AMBIENT PARTICLES: DUST/SMOG, BIRDS & BUTTERFLIES
+    // 10. DUST AND WILDLIFE
     // =========================================================================
     const dustCount = 120;
     const dustGeo = new THREE.BufferGeometry();
@@ -2909,44 +2910,8 @@
     const dustPoints = new THREE.Points(dustGeo, dustMat);
     scene.add(dustPoints);
 
-    // Circling Birds (emerge in Level 3-5!)
-    const birds = [];
-    const birdMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-    for (let i = 0; i < 8; i++) {
-      const b = new THREE.Group();
-      const wingL = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.22), birdMat);
-      wingL.position.x = -0.32; wingL.rotation.x = -Math.PI / 2;
-      const wingR = wingL.clone(); wingR.position.x = 0.32;
-      b.add(wingL, wingR);
-      b.userData = {
-        wingL, wingR,
-        ang: (i / 8) * Math.PI * 2,
-        rad: 11 + Math.random() * 14,
-        h: 11 + Math.random() * 5.5,
-        speed: 0.35 + Math.random() * 0.25,
-        flap: Math.random() * 6
-      };
-      b.scale.setScalar(0.001);
-      scene.add(b);
-      birds.push(b);
-    }
-
-    // Colorful Butterflies (emerge near flowers in Level 3-5!)
-    const butterflies = [];
-    const bfColors = [0xffe066, 0xff99c8, 0x72efdd, 0xffffff];
-    for (let i = 0; i < 14; i++) {
-      const bf = new THREE.Group();
-      const m = new THREE.MeshBasicMaterial({ color: bfColors[i % bfColors.length], side: THREE.DoubleSide });
-      const wL = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.18), m);
-      wL.position.x = -0.11;
-      const wR = wL.clone(); wR.position.x = 0.11;
-      bf.add(wL, wR);
-      const bx = (Math.random() - 0.5) * 28, bz = (Math.random() - 0.5) * 28;
-      bf.userData = { wL, wR, bx, bz, phase: Math.random() * 10, rad: 1.5 + Math.random() * 2.2 };
-      bf.scale.setScalar(0.001);
-      scene.add(bf);
-      butterflies.push(bf);
-    }
+    const wildlife = EkoWildlife.create(scene, compact, riverCenterX, riverHalfWidth);
+    let streamCleanAt = Infinity;
 
     // =========================================================================
     // 11. GAME STATE, SPAWNING & MINI-TASK PROP BUILDERS
@@ -3158,6 +3123,9 @@
 
       // Rebuild terrain, river curve, bridges, Recycling Hub position & landmarks for this level!
       buildLevelWorld(idx);
+      wildlife.setMeadow(flowers, currentMap.spawn);
+      // Later maps inherit the cleanup, even when resuming a checkpoint.
+      streamCleanAt = idx > 1 ? -Infinity : Infinity;
       planner = EkoNavigation.create({
         radius: WORLD_RADIUS - 1, riverCenterX, riverHalfWidth, bridgeZs: BRIDGE_ZS, colliders
       });
@@ -3361,8 +3329,9 @@
       audio.pickup(item.type);
       // A single reward accent even when the last bottle also earns a combo.
       if (item.shore && riverCount() === LEVELS[state.levelIdx].riverBottles.length) {
+        streamCleanAt = elapsed;
         audio.cue('stream');
-        showToast('Deredeki tüm şişeleri topladın!');
+        showToast('Dere temiz! Balıklar geri döndü.');
       } else if (state.comboCount === 3) {
         audio.cue('combo');
       } else if (item.shore) {
@@ -3508,7 +3477,7 @@
         detail: 'Çayır temizlendi. Kâğıt, cam ve metal yeniden kullanılabilir.',
         height: .6, width: 6, span: 8, pitch: .36 },
       { before: 'Derede plastik şişeler vardı', after: '5 şişeyi dereden çıkardın',
-        detail: 'Akıntı artık bu şişeleri denize taşıyamaz.',
+        detail: 'Balıklar temizlenen dereye geri döndü.',
         height: .12, width: 8, span: 8, pitch: .54 },
       { before: 'Toprak boştu', after: '5 fidan diktin',
         detail: 'Fidanlar büyüdükçe kuşlara yuva, toprağa gölge olacak.',
@@ -3559,6 +3528,7 @@
       state.mode = 'impact';
       const idx = state.levelIdx;
       impact = { ...impactSubject(), shot: IMPACTS[idx], time: 0, after: null };
+      if (idx === 0 || idx === 2) impact.y = terrainHeight(impact.x, impact.z);
       player.visible = hubGroup.visible = false;
       $('impact').hidden = false;
       $('impact-skip').focus({preventScroll: true});
@@ -3573,6 +3543,7 @@
       const time = impact.time = Math.min(IMPACT_SECONDS, impact.time + dt);
       const progress = reducedMotion.matches ? Number(time >= 2.4) : smoothstep(1.35, 3.65, time);
       const after = progress >= .5;
+      impact.growth = progress;
       if (impact.after !== after) {
         impact.after = after;
         if (after && !skipping) audio.cue('reveal');
@@ -4328,11 +4299,17 @@
       dustMat.opacity = lerpNum(A.dustOpacity, B.dustOpacity, t);
       renderer.toneMappingExposure = lerpNum(A.exposure, B.exposure, t);
 
-      const birdS = lerpNum(A.birdVis, B.birdVis, t);
       dustPoints.visible = dustMat.opacity > .01;
-      birds.forEach(b => grow(b, birdS));
-      const bfS = lerpNum(A.butterflyVis, B.butterflyVis, t);
-      butterflies.forEach(bf => grow(bf, bfS));
+
+      const still = reducedMotion.matches;
+      // The replay restores all bottles. Wait for the last one to leave the
+      // water before revealing the shoals, independently of the saved score.
+      const clean = impact && state.levelIdx === 1
+        ? (still ? impact.growth : smoothstep(3.5, 4.1, impact.time))
+        : (still ? Number(elapsed >= streamCleanAt) : smoothstep(.08, .72, elapsed - streamCleanAt));
+      const time = still ? 0 : (impact ? impact.time : elapsed);
+      wildlife.update(time, lerpNum(A.birdVis, B.birdVis, t), lerpNum(A.butterflyVis, B.butterflyVis, t),
+        clean, waterMesh.position.y, camera.position, impact?.y === undefined ? null : impact);
     }
 
     // =========================================================================
@@ -4442,30 +4419,6 @@
         dp.setX(i, dx);
       }
       dp.needsUpdate = true;
-
-      // Birds circling overhead
-      birds.forEach(b => {
-        const d = b.userData;
-        d.ang += d.speed * dt;
-        b.position.set(Math.cos(d.ang) * d.rad, d.h + Math.sin(elapsed * 2 + d.flap) * 0.6, Math.sin(d.ang) * d.rad);
-        b.rotation.y = -d.ang;
-        const fl = Math.sin(elapsed * 7.5 + d.flap) * 0.55;
-        d.wingL.rotation.z = fl;
-        d.wingR.rotation.z = -fl;
-      });
-
-      // Butterflies fluttering near wildflowers
-      butterflies.forEach(bf => {
-        const d = bf.userData;
-        bf.position.set(
-          d.bx + Math.sin(elapsed * 0.9 + d.phase) * d.rad,
-          terrainHeight(d.bx, d.bz) + 1.1 + Math.sin(elapsed * 2.6 + d.phase) * 0.35,
-          d.bz + Math.cos(elapsed * 0.7 + d.phase) * d.rad
-        );
-        const fl = Math.sin(elapsed * 18 + d.phase) * 0.9;
-        d.wL.rotation.y = fl;
-        d.wR.rotation.y = -fl;
-      });
 
       // Recycling Bin bounce animation + Hub Beacon glow
       binMeshes.forEach(bin => {
