@@ -21,6 +21,7 @@
     <symbol id="leaf" viewBox="0 0 24 24"><path d="M5 18C-2 5 14 6 21 2c1 16-6 21-16 16Z" fill="currentColor"/><path stroke="#166151" d="M4 20 15 10"/></symbol>
     <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" stroke="#ffe998" stroke-width="1.5" d="M11 2.5q1-2 2 0L16 8l6 1q1 .2.3 1.4l-4.5 4.5 1 6q.1 1-1 .6L12 18.6l-5.8 2.9q-1 .4-1-.8l1-5.8-4.4-4.5q-1-1.2.3-1.4L8 8Z"/></symbol>
     <symbol id="bag" viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 6 0M5 21h14q1 0 1-2v-7a8 7 0 0 0-16 0v7q0 2 1 2Zm3 0v-7h8v7m-6-11h4"/></symbol>
+    <symbol id="bin" viewBox="0 0 24 24"><path d="M4.5 9h15l-1.3 11.4q-.2 1.6-1.8 1.6H7.6Q6 22 5.8 20.4Z" fill="var(--color)" stroke="#143f34" stroke-width="1.6"/><path d="M3 5.5h18V9H3Z" fill="#1e293b" stroke="#143f34" stroke-width="1.6"/><path d="M9 3h6" stroke="#143f34"/></symbol>
     <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="2.6"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6M4 14v6h6M20 4l-6 6M4 20l6-6"/></symbol>
     <symbol id="redo" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></symbol>
@@ -218,6 +219,7 @@
         <p><svg><use href="#compass"/></svg><span><b>Yolunu seç.</b> Zemine dokun veya tıkla. Yön çubuğu, WASD ya da ok tuşlarıyla kendin yürü. İki parmakla veya fare tekerleğiyle yakınlaş.</span></p>
         <p><svg><use href="#bag"/></svg><span><b>Atıkları topla.</b> Yaklaşınca çantana girerler. Art arda üç atık toplarsan seri bonusu kazanırsın. Elmas işaretleri ek görevleri gösterir.</span></p>
         <p><svg><use href="#pin"/></svg><span><b>Merkeze dön.</b> Haritayı aç (M) ve bir nokta seç. Karakterin köprüleri kullanarak oraya yürür. Görevler bitince yeşil merkeze git.</span></p>
+        <p><svg><use href="#redo"/></svg><span><b>Doğru kutuyu seç.</b> Merkezde beş atığı kutulara ayır. İlk denemede doğru seçim +10 puan kazandırır. Yanılırsan puan kaybetmezsin, ipucu alırsın.</span></p>
       </div>
       <h3>Sıfır atık kutuları</h3>
       <div id="legend"></div>
@@ -234,6 +236,12 @@
       <p class="map-tip">Bitirdiğin bölümü yeniden oyna, eksik yıldızları topla.</p>
     </form>
   </dialog>
+  <section id="sorting" aria-labelledby="sort-question" hidden>
+    <div class="sort-steps" id="sort-steps" role="img"></div>
+    <h2 id="sort-question" role="status"></h2>
+    <p id="sort-hint" role="status"></p>
+    <div id="sort-bins"></div>
+  </section>
   <section id="impact" aria-label="Vadideki değişim" hidden>
     <div class="impact-top">
       <span id="impact-stage"></span>
@@ -278,7 +286,7 @@
   <script>
     'use strict';
     const $ = id => document.getElementById(id);
-    const APP_VERSION = 'v1.9.0';
+    const APP_VERSION = 'v1.10.0';
     $('start-version').textContent = APP_VERSION;
     $('help-version').textContent = APP_VERSION + ' · UNESCO-SEMEP';
     const loadingTimer = setTimeout(() => {
@@ -292,6 +300,7 @@
       plastic: { label: 'Plastik', color: '#eab308', hex: 0xeab308, binIndex: 3, points: 15, waterL: 14, co2Kg: 0.85, treeShare: 0.01 },
       ewaste:  { label: 'E-Atık',  color: '#e11d48', hex: 0xe11d48, binIndex: 4, points: 25, waterL: 22, co2Kg: 1.80, treeShare: 0.02 }
     };
+    const LIVE_MODES = new Set(['playing', 'sorting', 'dropping', 'impact']);
     const BIN_ORDER = ['paper', 'metal', 'glass', 'plastic', 'ewaste'];
 
     // [z, bank direction] on the Su Damlası map. Each bottle counts as one regular plastic.
@@ -664,7 +673,7 @@
       }
       syncPlayback() {
         this.syncMusic();
-        const active = state.mode === 'playing' || state.mode === 'dropping' || state.mode === 'impact';
+        const active = LIVE_MODES.has(state.mode);
         if (!active || this.quiet || paused()) {
           this.stopAmbience();
           return;
@@ -763,7 +772,7 @@
       // Native playback also works in folders where file:// fetch is restricted.
       syncMusic() {
         const play = this.musicEnabled && !this.muted && !document.hidden && !paused() &&
-          (state.mode === 'playing' || state.mode === 'dropping' || state.mode === 'impact');
+          LIVE_MODES.has(state.mode);
         if (!this.ctx || location.protocol === 'file:') {
           if (play) this.theme.play().catch(() => {});
           else this.theme.pause();
@@ -2204,7 +2213,7 @@
       for (const prop of foreground) {
         const dx = prop.root.position.x - player.position.x;
         const dz = prop.root.position.z - player.position.z;
-        const faded = !impact && Math.abs(dx) < prop.halfWidth && dz > -.4 && dz < prop.reach;
+        const faded = !impact && Math.abs(dx) < prop.halfWidth && dz > -.4 && dz < prop.reach * .7;
         const goal = faded ? .22 : 1;
         if (prop.opacity === goal) continue;
         prop.opacity = impact || Math.abs(goal - prop.opacity) < .01 ? goal
@@ -3107,7 +3116,7 @@
     // 11. GAME STATE, SPAWNING & MINI-TASK PROP BUILDERS
     // =========================================================================
     const state = {
-      mode: 'start', // 'start' | 'playing' | 'dropping' | 'levelComplete' | 'victory'
+      mode: 'start', // 'start' | 'playing' | 'sorting' | 'dropping' | 'impact' | 'levelComplete' | 'victory'
       levelIdx: 0,
       score: 0,
       levelScoreStart: 0,
@@ -3300,6 +3309,11 @@
       state.wasteItems = [];
       state.backpackItems = [];
       state.miniTasks = [];
+      endSorting();
+      state.flyingArcs.forEach(({ mesh }) => {
+        if (mesh.parent === scene) scene.remove(mesh);
+        disposeMeshes(mesh);
+      });
       state.flyingArcs = [];
       resetControls();
       state.route = [];
@@ -3615,6 +3629,186 @@
       updateHUD();
     }
 
+    // -------------------------------------------------------------------------
+    // Sorting: the player puts five things from the bag into the right bin.
+    // A wrong bin costs nothing. It names the material, then points at the bin.
+    // -------------------------------------------------------------------------
+    const SORT_COUNT = 5, SORT_BONUS = 10;
+    const SORT_BINS = {
+      paper:   { color: 'Mavi',    clue: 'Kâğıttan yapılır.',   fact: 'Kâğıttan yeni kâğıt yapılır.' },
+      metal:   { color: 'Gri',     clue: 'Metalden yapılır.',   fact: 'Metal eritilip yeniden kullanılır.' },
+      glass:   { color: 'Yeşil',   clue: 'Camdan yapılır.',     fact: 'Cam defalarca dönüştürülebilir.' },
+      plastic: { color: 'Sarı',    clue: 'Plastikten yapılır.', fact: 'Plastikten yeni ürün yapılır.' },
+      ewaste:  { color: 'Kırmızı', clue: 'Elektronik atıktır.', fact: 'İçindeki metaller geri kazanılır.' }
+    };
+    // Variants match the models in buildWasteMesh. Batteries are left out,
+    // because in real life they go into their own collection box.
+    const SORT_ITEMS = [
+      ['paper', 0, 'Defter sayfası'], ['paper', 1, 'Koli'], ['paper', 2, 'Gazete'],
+      ['metal', 0, 'İçecek kutusu'], ['metal', 1, 'Konserve kutusu'], ['metal', 2, 'Dişli çark'],
+      ['glass', 0, 'Soda şişesi'], ['glass', 1, 'Kavanoz'], ['glass', 2, 'Meyve suyu şişesi'],
+      ['plastic', 0, 'Su şişesi'], ['plastic', 1, 'Pipetli bardak'],
+      ['ewaste', 0, 'Devre kartı']
+    ].map(([type, variant, name]) => ({ type, variant, name }));
+    let sorting = null;
+
+    function shuffled(list) {
+      const copy = list.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startSorting() {
+      const types = BIN_ORDER.filter(type => LEVELS[state.levelIdx].counts[type]);
+      // Every bin of this chapter comes up once before any type repeats.
+      const pool = shuffled(SORT_ITEMS.filter(item => types.includes(item.type)));
+      const first = types.map(type => pool.find(item => item.type === type));
+      const queue = shuffled([...first, ...pool.filter(item => !first.includes(item))].slice(0, SORT_COUNT));
+      state.mode = 'sorting';
+      resetControls();
+      state.route = [];
+      for (const { type } of queue) state.backpackItems.splice(state.backpackItems.indexOf(type), 1);
+      refreshBackpackVisual();
+      updateHUD();
+      $('level-toast').classList.remove('show');
+      $('hud').classList.add('sorting');
+      const spot = { x: HUB_POS.x - .95, z: HUB_POS.y + 3.4 };
+      const path = planner.findPath(player.position, spot);
+      sorting = { queue, step: -1, good: 0, tries: 0, wait: 0, mesh: null, path: path.length ? path : [spot] };
+      $('sort-bins').replaceChildren(...types.map(type => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.type = type;
+        btn.style.setProperty('--color', WASTE_TYPES[type].color);
+        btn.innerHTML = '<svg aria-hidden="true"><use href="#bin"/></svg><span></span>';
+        btn.lastChild.textContent = WASTE_TYPES[type].label;
+        btn.setAttribute('aria-label', WASTE_TYPES[type].label + ', ' + SORT_BINS[type].color.toLocaleLowerCase('tr') + ' kutu');
+        btn.addEventListener('click', () => chooseBin(type));
+        return btn;
+      }));
+      $('sort-steps').replaceChildren(...queue.map(() => document.createElement('i')));
+    }
+
+    function nextSortItem() {
+      const item = sorting.queue[++sorting.step];
+      sorting.tries = 0;
+      if (!item) {
+        const all = sorting.good === sorting.queue.length;
+        $('sort-question').textContent = all ? 'Hepsi doğru kutuda!' : 'Atıklar ayrıldı!';
+        $('sort-hint').textContent = 'İlk denemede doğru: ' + sorting.good + '/' + sorting.queue.length;
+        $('sort-bins').classList.add('locked');
+        audio.cue('combo');
+        sorting.wait = 1.5;
+        return;
+      }
+      const mesh = sorting.mesh = wasteMesh(item.type, item.variant, false);
+      mesh.position.set(HUB_POS.x + .95, player.position.y + .75, HUB_POS.y + 3.4);
+      mesh.scale.setScalar(SORT_SCALE);
+      scene.add(mesh);
+      $('sort-question').textContent = item.name + ' hangi kutuya gider?';
+      $('sort-hint').textContent = '';
+      $('sort-steps').setAttribute('aria-label', (sorting.step + 1) + '. atık, toplam ' + sorting.queue.length);
+      $('sort-steps').children[sorting.step].className = 'now';
+      $('sort-bins').classList.remove('locked');
+      for (const btn of $('sort-bins').children) btn.className = '';
+      $('sorting').hidden = false;
+      audio.sample('tap', .17, 1.1);
+    }
+    const SORT_SCALE = 1.35;
+
+    function chooseBin(type) {
+      if (state.mode !== 'sorting' || paused() || !sorting.mesh) return;
+      const item = sorting.queue[sorting.step];
+      const buttons = [...$('sort-bins').children];
+      const button = buttons.find(btn => btn.dataset.type === type);
+      const bin = SORT_BINS[item.type];
+      if (type !== item.type) {
+        if (button?.classList.contains('wrong')) return;
+        sorting.tries++;
+        button?.classList.add('wrong');
+        audio.cue('blocked');
+        $('sort-hint').textContent = bin.clue + (sorting.tries > 1 ? ' ' + bin.color + ' kutuyu seç.' : ' Bir daha dene.');
+        if (sorting.tries > 1) buttons.find(btn => btn.dataset.type === item.type).classList.add('clue');
+        return;
+      }
+      const info = WASTE_TYPES[type];
+      const mesh = sorting.mesh;
+      const end = binWorldTargets[info.binIndex].clone();
+      sorting.mesh = null;
+      sorting.wait = 1.35;
+      button.classList.remove('clue');
+      button.classList.add('right');
+      $('sort-bins').classList.add('locked');
+      $('sort-steps').children[sorting.step].className = sorting.tries ? 'ok' : 'best';
+      $('sort-hint').textContent = 'Doğru! ' + bin.fact;
+      if (!sorting.tries) {
+        sorting.good++;
+        state.score += SORT_BONUS;
+        spawnFloatText(mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), '+' + SORT_BONUS + ' İlk denemede!', '#fff0a8');
+        updateHUD();
+      }
+      pickupPulse = 1;
+      audio.pickup(type);
+      state.flyingArcs.push({
+        mesh, start: mesh.position.clone(), end, t: 0, dur: .52, height: 1.7, scaleStart: SORT_SCALE, scaleEnd: .4,
+        onDone: () => {
+          scene.remove(mesh);
+          binMeshes[info.binIndex].userData.bounce = 1;
+          audio.sortDrop(sorting ? sorting.step : 0);
+          state.score += 5;
+          spawnBurst(end, info.hex, 7);
+          updateHUD();
+        }
+      });
+    }
+
+    // Walk to the marked spot, then wait for answers. Returns true while walking.
+    function updateSorting(dt) {
+      const target = sorting.path[0];
+      if (target) {
+        const dx = target.x - player.position.x, dz = target.z - player.position.z;
+        const dist = Math.hypot(dx, dz), step = Math.min(dist, 6.2 * dt);
+        if (dist < .04) {
+          sorting.path.shift();
+        } else {
+          player.position.x += dx / dist * step;
+          player.position.z += dz / dist * step;
+          const oldStep = Math.floor(walkPhase / Math.PI + .5);
+          walkPhase += step * (11.5 / 7.6);
+          if (Math.floor(walkPhase / Math.PI + .5) !== oldStep) audio.footstep(player.position.x, player.position.z);
+          turnPlayer(Math.atan2(dx, dz), dt);
+        }
+        const ty = walkableHeight(player.position.x, player.position.z);
+        player.position.y += (ty - player.position.y) * Math.min(1, dt * 14);
+        if (!sorting.path.length) nextSortItem();
+        return true;
+      }
+      turnPlayer(Math.PI, dt);
+      if (sorting.mesh) {
+        if (!reducedMotion.matches) {
+          sorting.mesh.rotation.y += dt * .9;
+          sorting.mesh.position.y = player.position.y + .75 + Math.sin(elapsed * 2.6) * .06;
+        }
+      } else if ((sorting.wait -= dt) <= 0) {
+        if (sorting.step < sorting.queue.length) nextSortItem();
+        else {
+          endSorting();
+          startDropOffSequence();
+        }
+      }
+      return false;
+    }
+
+    function endSorting() {
+      $('sorting').hidden = true;
+      $('hud').classList.remove('sorting');
+      if (sorting?.mesh) scene.remove(sorting.mesh);
+      sorting = null;
+    }
+
     let dropNoticeCooldown = 0;
     function startDropOffSequence() {
       state.mode = 'dropping';
@@ -3622,7 +3816,7 @@
       resetControls();
       state.route = [];
       $('hud').classList.add('hidden');
-      showToast('Atıklar ayrıştırılıyor!');
+      showToast('Kalan atıklar da kutularına gidiyor!');
       const items = state.backpackItems;
       state.backpackItems = [];
       refreshBackpackVisual();
@@ -3912,6 +4106,14 @@
     }
 
     canvas.addEventListener('pointerdown', e => {
+      if (state.mode === 'sorting' && e.button === 0 && !paused()) {
+        // The bins in the valley answer too.
+        state.pointerNDC.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+        raycaster.setFromCamera(state.pointerNDC, camera);
+        const index = binMeshes.findIndex(bin => raycaster.intersectObject(bin, true).length);
+        if (index >= 0) chooseBin(BIN_ORDER[index]);
+        return;
+      }
       if (e.button !== 0 || !canControl() || state.joyActive || pointers.size >= 2) return;
       canvas.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, e);
@@ -3965,6 +4167,15 @@
       if (state.mode === 'impact' && e.code === 'Escape') {
         e.preventDefault();
         finishImpact();
+        return;
+      }
+      if (state.mode === 'sorting' && !paused() && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.code === 'Escape' || e.code === 'KeyP') {
+          e.preventDefault();
+          pauseGame();
+        } else {
+          $('sort-bins').children[Number(e.key) - 1]?.click();
+        }
         return;
       }
       if (!canControl() || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -4579,16 +4790,21 @@
     function followPlayer(amount) {
       const p = player.position;
       if (impact) return;
-      // Elevated chase view. Keep the explorer just below centre and show
-      // enough of both banks on tall phones without shrinking the avatar on tablets.
+      // Close to an isometric 35 degrees with a narrow lens, so paths, litter
+      // and both banks read like a map. Tall phones step back a little further.
+      // Zooming in lowers the view towards the horizon, zooming out raises it.
       const portrait = 1 - smoothstep(.65, 1.25, camera.aspect);
-      const fov = lerpNum(57, 63, portrait);
+      const fov = lerpNum(46, 50, portrait);
       if (camera.fov !== fov) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }
-      const distance = (10.3 + 1.6 * (1 - smoothstep(.45, .72, camera.aspect))) * camZoom;
-      const pitch = THREE.MathUtils.degToRad(18 + 2 * portrait + (camZoom - 1) * 12);
+      if (state.mode === 'sorting' || state.mode === 'dropping') {
+        frameBins(amount, fov, portrait);
+        return;
+      }
+      const distance = lerpNum(12.4, 14, 1 - smoothstep(.45, .72, camera.aspect)) * camZoom;
+      const pitch = THREE.MathUtils.degToRad(35 + (camZoom - 1) * 24);
       const framing = Math.atan(.28 * Math.tan(fov * Math.PI / 360));
       const height = 1.14 + distance * Math.tan(pitch + framing);
       // Show a little more of where the explorer is heading.
@@ -4604,7 +4820,21 @@
       horizon.position.copy(camera.position);
       // Cut away objects between the player's head and the lower camera.
       const behindHub = HUB_POS.y - p.z;
-      shelter.visible = !(Math.abs(HUB_POS.x - p.x) < 4.2 && behindHub > 2 && behindHub < Math.min(distance + 3, 12));
+      shelter.visible = !(Math.abs(HUB_POS.x - p.x) < 4.2 && behindHub > 2 && behindHub < 8.5);
+    }
+
+    // All five bins in one view, high enough that the explorer never hides them
+    // and lifted above the answer buttons.
+    function frameBins(amount, fov, portrait) {
+      const half = Math.tan(fov * Math.PI / 360);
+      const distance = Math.max(10.4, 3.75 / (half * camera.aspect));
+      const slope = THREE.MathUtils.degToRad(33);
+      const lift = Math.atan(lerpNum(.2, .3, portrait) * half);
+      cameraGoal.set(HUB_POS.x, .8 + distance * Math.sin(slope), HUB_POS.y + 1 + distance * Math.cos(slope));
+      camera.position.lerp(cameraGoal, amount);
+      camera.rotation.set(camera.rotation.x + (-slope - lift - camera.rotation.x) * amount, 0, 0);
+      horizon.position.copy(camera.position);
+      shelter.visible = true;
     }
 
     function updateGuide() {
@@ -4670,6 +4900,13 @@
     let walkPhase = 0;
     let riverHintCooldown = 0;
     let pickupPulse = 0;
+
+    function turnPlayer(yaw, dt) {
+      let diff = yaw - player.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      player.rotation.y += diff * Math.min(1, dt * 13);
+    }
 
     let lastMapDraw = -1;
     function animate() {
@@ -4770,7 +5007,8 @@
         a.mesh.position.y += Math.sin(u * Math.PI) * a.height;
         a.mesh.rotation.x += dt * 7;
         a.mesh.rotation.y += dt * 6;
-        a.mesh.scale.setScalar(1 + (a.scaleEnd - 1) * u);
+        const from = a.scaleStart || 1;
+        a.mesh.scale.setScalar(from + (a.scaleEnd - from) * u);
         if (u >= 1) {
           if (a.onDone) a.onDone();
           state.flyingArcs.splice(i, 1);
@@ -4891,11 +5129,7 @@
           const oldStep = Math.floor(walkPhase / Math.PI + .5);
           walkPhase += distance * (11.5 / 7.6);
           if (Math.floor(walkPhase / Math.PI + .5) !== oldStep) audio.footstep(nx, nz);
-          const targetYaw = Math.atan2(vx, vz);
-          let diff = targetYaw - player.rotation.y;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          player.rotation.y += diff * Math.min(1, dt * 13);
+          turnPlayer(Math.atan2(vx, vz), dt);
         }
 
         // Smooth vertical ground tracking
@@ -4922,7 +5156,7 @@
         const distHub = Math.hypot(player.position.x - HUB_POS.x, player.position.z - HUB_POS.y);
         if (distHub < HUB_RADIUS - 0.35) {
           if (isLevelReadyToDeposit()) {
-            startDropOffSequence();
+            startSorting();
           } else if (dropNoticeCooldown <= 0 && state.backpackItems.length > 0) {
             const remW = state.wasteItems.filter(w => !w.collected).length;
             const remM = state.miniTasks.filter(m => !m.done).length;
@@ -4934,6 +5168,8 @@
           }
         }
       }
+
+      if (state.mode === 'sorting') moving = updateSorting(dt);
 
       // The face, cap and backpack each follow one rig, so details stay attached.
       const stride = Math.sin(walkPhase);

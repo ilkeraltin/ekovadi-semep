@@ -306,6 +306,46 @@ body:has(#hud:not(.hidden) #mission.ready) #level-toast { top: auto; bottom: cal
   .float-text, #level-toast { font-size: 13px; padding: 4px 10px }
 }
 
+/* One question and one row of bins, below the real bins in the valley. */
+#hud.sorting > :not(.top) { display: none }
+#hud.sorting #mission { pointer-events: none }
+#sorting {
+  position: fixed; bottom: var(--bottom); left: 50%; transform: translateX(-50%);
+  width: min(600px, calc(100% - var(--left) - var(--right)));
+  display: grid; justify-items: center; gap: 6px; padding: 12px 12px 14px; text-align: center;
+  background: var(--paper); border: 3px solid var(--pine); border-radius: 26px;
+  box-shadow: 0 4px 0 var(--pine), 0 10px 30px #00272050;
+}
+#sort-question { font-size: clamp(16px, min(4.9vw, 2.8vh), 25px) }
+#sort-hint { font-size: 15px; min-height: 1.35em; color: #23755a; font-weight: 900 }
+.sort-steps { display: flex; gap: 6px }
+.sort-steps i { width: 26px; height: 7px; border-radius: 6px; background: #d3d9c9 }
+.sort-steps .now { background: #ffc52e }
+.sort-steps .ok { background: #8bc79a }
+.sort-steps .best { background: #2f9e58 }
+#sort-bins { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 116px); justify-content: center; gap: 7px; width: 100% }
+#sort-bins button {
+  flex-direction: column; gap: 2px; min-height: 76px; padding: 6px 2px; border-radius: 18px;
+  background: #eef4e4; border: 2px solid #aaca99; font-size: 14px;
+}
+#sort-bins svg { width: 36px; height: 36px }
+#sort-bins .wrong { opacity: .45; animation: shake .3s }
+#sort-bins .right { background: #cdf0b4; border-color: #2f9e58 }
+#sort-bins .clue { background: #fff0b8; border-color: #e0a100; animation: glow .9s ease-in-out infinite alternate }
+#sort-bins.locked { pointer-events: none }
+#sort-bins.locked button:not(.right) { opacity: .45 }
+@keyframes shake { 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
+@keyframes glow { to { box-shadow: 0 0 0 5px #ffc52e80 } }
+@media (max-height: 500px) {
+  #sorting { width: min(680px, calc(100% - var(--left) - var(--right))); padding: 7px 10px 8px; gap: 3px; border-radius: 20px }
+  #sort-question { font-size: 17px }
+  #sort-hint { font-size: 13px }
+  .sort-steps { position: absolute; left: 14px; top: 13px; gap: 4px }
+  .sort-steps i { width: 14px; height: 6px }
+  #sort-bins button { flex-direction: row; min-height: 46px; gap: 5px; border-radius: 14px }
+  #sort-bins svg { width: 26px; height: 26px }
+}
+
 /* Keep the same view unobstructed while the world changes. */
 #impact {
   position: fixed; inset: 0; color: white; display: flex; flex-direction: column;

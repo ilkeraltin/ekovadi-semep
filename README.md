@@ -1,4 +1,4 @@
-# EkoVadi · UNESCO-SEMEP (v1.9.0)
+# EkoVadi · UNESCO-SEMEP (v1.10.0)
 
 Su, ekosistem ve teknoloji temalı, tarayıcıda çalışan üç boyutlu bir geri dönüşüm oyunu. Beş bölüm boyunca 140 atığı topla, vadiyi canlandır ve her bölümün sonunda atıkları geri dönüşüm merkezine götür.
 
@@ -21,9 +21,11 @@ Yerel bir sunucuda denemek için proje klasöründe `python3 -m http.server 8000
 
 Atıklar ve görevler yaklaştığında etkinleşir. Haritada renkli daireler atıkları, elmaslar ek görevleri, yeşil merkez geri dönüşüm noktasını gösterir. Bir hedef seçtiğinde karakterin engellerin çevresinden yürür ve nehri köprülerden geçer. Yön çubuğu veya klavye ile istediğin anda rotadan çıkabilirsin.
 
-**Kamera** karakteri arkadan ve hafif yukarıdan takip eder. Yürürken gittiğin yönü biraz daha fazla gösterir. Dikey telefonlarda iki kıyıyı da görebilmen için kamera biraz daha yukarıdan ve geniş açıyla bakar. Ekranı çevirdiğinde kadraj otomatik ayarlanır.
+**Kamera** karakteri arkadan, izometriğe yakın 35° açıyla yukarıdan takip eder. Yakınlaştıkça ufka doğru alçalır, uzaklaştıkça yükselir. Yürürken gittiğin yönü biraz daha fazla gösterir. Dikey telefonlarda iki kıyıyı da görebilmen için kamera biraz daha uzaktan ve geniş açıyla bakar. Ekranı çevirdiğinde kadraj otomatik ayarlanır.
 
-**Görevler tamamlandı!** Son atık çantaya girip tüm görevler bitince ekranda **Şimdi merkeze git** düğmesi belirir. Dokununca karakter geri dönüşüm merkezine yürür ve atıkları kutulara ayırır.
+**Görevler tamamlandı!** Son atık çantaya girip tüm görevler bitince ekranda **Şimdi merkeze git** düğmesi belirir. Dokununca karakter geri dönüşüm merkezine yürür.
+
+**Doğru kutuyu seç.** Merkezde çantandan beş atık sırayla çıkar. Alttaki düğmelerden veya vadideki kutulardan doğru olanı seç. Klavyede 1–5 tuşları da çalışır. İlk denemede doğru seçim 10 ek puan kazandırır. Yanlış seçim puan kaybettirmez: ilkinde atığın malzemesini öğrenirsin, ikincisinde doğru kutu parlar. Kalan atıklar sonra kendiliğinden kutularına gider. Bu görevde süre işlemez ve yıldızlar etkilenmez.
 
 **Vadide ne değişti?** Atıkları teslim ettikten sonra altı saniye boyunca aynı yeri bölümün başındaki ve sonundaki hâliyle görürsün. **Geç** düğmesi veya Esc seni sonuçlara götürür. **Değişimi tekrar izle** ile sahneyi yeniden izleyebilirsin. Puan ve ilerleme yalnızca teslimatta kaydedilir. Hareketi azalt ayarı açıksa sahne iki görüntü arasında doğrudan geçiş yapar.
 
@@ -51,7 +53,7 @@ Tarayıcı yerel depolamaya izin veriyorsa her bölüm sonunda puan ve sıradaki
 | 4 · Güneş ve Teknoloji | 32 | 4 güneş sensörünü aç |
 | 5 · Dirençli Yaşam Alanı | 36 | 3 rüzgâr türbinini çalıştır |
 
-Mavi kağıt kutusu 10, gri metal 15, yeşil cam 20, sarı plastik 15 ve kırmızı elektronik atık 25 puan kazandırır. Seri toplama üçüncü atıktan itibaren 5 ek puan verir. Her ayrıştırılan atık 5, ek görev 50, tamamlanan bölüm 100 puan değerindedir. Çevresel kazanımlar oyun içi temsili değerlerdir.
+Mavi kağıt kutusu 10, gri metal 15, yeşil cam 20, sarı plastik 15 ve kırmızı elektronik atık 25 puan kazandırır. Seri toplama üçüncü atıktan itibaren 5 ek puan verir. Her ayrıştırılan atık 5, merkezde ilk denemede doğru kutu 10, ek görev 50, tamamlanan bölüm 100 puan değerindedir. Çevresel kazanımlar oyun içi temsili değerlerdir.
 
 ## Geliştirme
 
@@ -62,6 +64,8 @@ Sound ile hazırlanan çim ve ahşap adımları, dere, yaprak ve kuş kayıtlar�
 `wildlife.js` her tür için bir Three.js `InstancedMesh` kullanır. Kanatlar ve kuyruklar aynı modelin parçasıdır. Telefon ve bilgisayarda tüm haritada en fazla 2 kırlangıç, 3 kelebek ve 3 balık bulunur. Canlılar var olan oyun döngüsünde güncellenir.
 
 Ağaçlar, çalılar, çiçekler ve taşlar `InstancedMesh` ile çizilir. Diğer nesnelerin parçaları `batchByMaterial` ile malzemeye göre birleştirilir. Kendi başına hareket edecek bir parçaya `userData.keep = true` ver. Atık modelleri bir kez oluşturulur ve bölümler arasında paylaşılır.
+
+Merkezdeki sorular `SORT_ITEMS`, kutu ipuçları `SORT_BINS` içindedir. Piller gerçek hayatta ayrı atık pil kutularında toplandığı için sorulmaz.
 
 Kare hızı 44'ün altına inerse `tuneQuality` çözünürlüğü kademeli olarak düşürür. Bunun hızı artırmadığı durumda, örneğin pil tasarrufunda, netliği geri alır. İlk bölüm açılış ekranının arkasında hazırlanır.
 
