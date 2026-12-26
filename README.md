@@ -1,46 +1,44 @@
-# EkoVadi — UNESCO-SEMEP Çevre ve Geri Dönüşüm Oyunu (`v1.2.0`)
+# EkoVadi · UNESCO-SEMEP (v1.3.0)
 
-**Ana Tema:** *"İklim Değişikliğinde Dirençli Yaşam Alanları için Su, Ekosistem, Teknoloji Odaklı Çözümler"*
+Su, ekosistem ve teknoloji temalı, tarayıcıda çalışan üç boyutlu bir geri dönüşüm oyunu. Beş bölüm boyunca 140 atığı topla, vadiyi canlandır ve her bölümün sonunda atıkları geri dönüşüm merkezine götür.
 
-Three.js ile tek dosya (`index.html`) olarak geliştirilmiş, tarayıcıda doğrudan oynanabilen izometrik 3D çevre bilinci ve geri dönüşüm oyunu.
+## Çevrimdışı oynamak
 
-## 🚀 Hızlı Çalıştırma / Yayınlama
+- **Proje klasöründe** `index.html` dosyasını WebGL destekli güncel bir tarayıcıda aç. Kurulum ve internet gerekmez. `assets/`, `vendor/`, `navigation.js` ve `style.css` aynı dizinde kalmalı.
+- **Tek dosya olarak paylaşmak için** proje kökünde `python3 tools/build-offline.py` çalıştır. Oluşan `dist/ekovadi-offline.html` tüm görselleri, yazı tiplerini, oyun kodunu ve lisansları içerir. Bu dosya tek başına taşınabilir. Python sadece dosyayı oluştururken gerekir.
+- **Telefonda** yerel HTML dosyasını açabilen bir tarayıcı kullan. Dosya önizleme uygulamaları JavaScript çalıştırmayabilir. HTTPS üzerinden barındırılan klasör sürümünü ilk kez internetle açıp dosyaların yüklenmesini bekledikten sonra aynı tarayıcıda aynı adrese çevrimdışı dönebilirsin. Site verileri silinirse yeniden bağlantı gerekir.
 
-### 1. Tiny Host (Önerilen — Canlı Web Linki)
-1. [tiiny.host](https://tiiny.host/) adresine gidin.
-2. `index.html` dosyasını sürükleyip bırakın.
-3. Proje adı (ör. `ekovadi-semep`) belirleyip **Publish** butonuna basın.
-4. Oluşan bağlantıyı okul sunumlarında ve projede doğrudan paylaşabilirsiniz.
+Yerel bir sunucuda denemek için proje klasöründe `python3 -m http.server 8000 --bind 127.0.0.1` çalıştırıp [oyunu aç](http://127.0.0.1:8000/). Sunucu üzerinden çevrimdışı önbellek HTTPS veya localhost üzerinde hizmet çalışanı (service worker) desteği gerektirir. Tek dosyalık sürüm hizmet çalışanı kullanmaz.
 
-### 2. JSFiddle ile Test Etme
-1. [jsfiddle.net](https://jsfiddle.net/) adresini açın.
-2. `index.html` dosyasının **tüm içeriğini** kopyalayıp JSFiddle'ın **HTML** paneline yapıştırın (CSS ve JS zaten dosyanın içindedir).
-3. **Run** butonuna tıklayarak oyunu hemen test edin.
+## Oynanış
 
-> **Not:** Three.js `cdn.jsdelivr.net` üzerinden yüklendiği için internet bağlantısı gerekir. Yerel bilgisayarda doğrudan `index.html` dosyasına çift tıklayarak da modern tarayıcılarda (Chrome, Edge, Firefox) oynayabilirsiniz.
+| İşlem | Telefon veya tablet | Bilgisayar |
+| --- | --- | --- |
+| Yürü | Zemine dokun veya sağ alttaki yön çubuğunu sürükle | Tıkla, sürükle veya WASD / ok tuşlarını kullan |
+| Yakınlaş ve uzaklaş | İki parmağınla açıp kapat | Fare tekerleğini çevir |
+| Haritayı aç | Sol alttaki haritaya dokun | Haritaya tıkla veya M tuşuna bas |
+| Duraklat | Sağ üstteki duraklat düğmesine dokun | Duraklat düğmesine tıkla veya Esc tuşuna bas |
 
-## 🎮 Oynanış ve Kontroller
-- **Bilgisayar:** Fare ile tıkla / basılı tut (isteğe bağlı `WASD` / Ok tuşları, tekerlek ile yakınlaştır).
-- **Mobil / Tablet:** Sağ alttaki sanal **joystick** ile karakterini kolayca yönlendir.
-- **Akarsu & Köprüler:** Akarsuyun içinden doğrudan geçilemez; karşı yakaya geçmek için **ahşap köprüleri** kullan.
-- **Minimap:** Sol alttaki yuvarlak haritada kalan atık noktaları (türüne göre renkli), ek görev elmasları, köprüler, akarsu ve geri dönüşüm merkezi anlık görünür.
-- **Geri Dönüşüm:** Tüm atıkları ve o levelin ek görevlerini bitirdiğinde, parlayan ışık sütunuyla işaretlenen **Geri Dönüşüm Noktasına** git; çöpler Sıfır Atık renklerine göre kendi kutularına uçar.
-- **Her Levelde Farklı Harita:** Her bölümde akarsu kıvrımı, köprü konumları, geri dönüşüm merkezi yeri ve çevre yapıları (kütükler/variller → su kuyuları → ahşap kamelya → güneş kubbesi/pergola → eko-yaşam pavyonu) değişir.
+Atıklar ve görevler yaklaştığında etkinleşir. Haritada renkli daireler atıkları, elmaslar ek görevleri, yeşil merkez geri dönüşüm noktasını gösterir. Bir hedef seçtiğinde karakterin engellerin çevresinden yürür ve nehri köprülerden geçer. Yön çubuğu veya klavye ile istediğin anda rotadan çıkabilirsin. Tüm görevler bitince sol üstteki **Merkeze git** düğmesini kullan.
 
-## 🌍 5 Level ve Ekosistem Dönüşümü
+Tarayıcı yerel depolamaya izin veriyorsa her bölüm sonunda puan ve sıradaki bölüm cihazda kaydedilir. Yarım kalan bölüm baştan başlar. Kaydı temizlemek için duraklatma menüsünden **Baştan başla** seçeneğini onayla. Son bölümü bitirmek de devam kaydını temizler.
 
-| Level | Adı | Atık Sayısı | Türler | Ek Görev | Ortam |
-| :--- | :--- | :---: | :--- | :--- | :--- |
-| **1** | Kurak Başlangıç | 20 | Kağıt, Metal, Cam | — | Gri, tozlu, kuru ağaçlar |
-| **2** | Su Damlası | 24 | + Plastik | 💧 3 Su Vanası Aç | Dere yatağı canlanır |
-| **3** | Filizlenen Ekosistem | 28 | Kağıt, Metal, Cam, Plastik | 🌱 5 Fidan Dik | Çimenler ve yapraklar yeşerir |
-| **4** | Güneş ve Teknoloji | 32 | + E-Atık | ☀️ 4 Güneş Sensörü Aç | Çiçekler, kuşlar, berrak su |
-| **5** | Dirençli Yaşam Alanı | 36 | Tüm türler | 💨 3 Eko-Türbin Çalıştır | **Masmavi gökyüzü**, kelebekler, nilüferler |
+## Bölümler
 
-## ♻ Sıfır Atık Renk Kodları
-- **Mavi:** Kağıt (buruşuk not kağıdı, karton kutu, gazete) — +10 puan
-- **Gri:** Metal (ezilmiş alüminyum kutu, konserve, metal dişli) — +15 puan
-- **Yeşil:** Cam (yeşil/kehribar şişe, cam kavanoz) — +20 puan
-- **Sarı:** Plastik (PET su şişesi, kapaklı bardak) — +15 puan
-- **Kırmızı:** E-Atık (devre kartı / PCB, pil) — +25 puan
-- Ayrıştırma bonusu (+5 / atık), seri toplama bonusu (+5), ek görev (+50) ve level tamamlama bonusu (+100).
+| Bölüm | Atık | Ek görev |
+| --- | ---: | --- |
+| 1 · Kurak Başlangıç | 20 | Kağıt, metal ve cam topla |
+| 2 · Su Damlası | 24 | 3 su vanasını aç |
+| 3 · Filizlenen Ekosistem | 28 | 5 fidan dik |
+| 4 · Güneş ve Teknoloji | 32 | 4 güneş sensörünü aç |
+| 5 · Dirençli Yaşam Alanı | 36 | 3 rüzgâr türbinini çalıştır |
+
+Mavi kağıt kutusu 10, gri metal 15, yeşil cam 20, sarı plastik 15 ve kırmızı elektronik atık 25 puan kazandırır. Seri toplama üçüncü atıktan itibaren 5 ek puan verir. Her ayrıştırılan atık 5, ek görev 50, tamamlanan bölüm 100 puan değerindedir. Çevresel kazanımlar oyun içi temsili değerlerdir.
+
+## Geliştirme
+
+Oyun HTML, CSS ve JavaScript kullanır. Three.js r160 ve Nunito yerel olarak paketlenmiştir. Kaynak adresleri ve dosya özetleri [vendor/sources.json](vendor/sources.json) içinde, ilgili lisanslar [Three.js](vendor/THREE-LICENSE.txt) ve [Nunito](vendor/NUNITO-LICENSE.txt) dosyalarındadır.
+
+Klasör sürümü güncellenirken `sw.js` içindeki `RELEASE` değerini değiştir ve yeni yerel dosyaları `ASSETS` listesine ekle. Önce dosyaları, sonra hizmet çalışanını güncelle. Açık oyun sekmeleri kapanınca yeni önbellek devreye girer. Tek dosyalık sürümü kaynaklardan tekrar oluştur.
+
+Açılıştaki kurum görselleri [UNESCO Türkiye Millî Komisyonu](https://www.unesco.org.tr/images/logo.png) ve [TAK Okulları](https://soketakokullari.com/wp-content/uploads/2025/09/TAK-Resmi-Logo.webp) sitelerinden alınmıştır. Logolar ilgili kurumlara aittir. Vadi çizimleri ve elde tutulan dünya görseli bu oyun için yapay zekâ ile üretilmiştir.

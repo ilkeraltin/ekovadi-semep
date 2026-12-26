@@ -1,0 +1,22 @@
+{
+  "three.min.js": {
+    "source": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js",
+    "sha256": "170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa"
+  },
+  "THREE-LICENSE.txt": {
+    "source": "https://cdn.jsdelivr.net/npm/three@0.160.0/LICENSE",
+    "sha256": "852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d"
+  },
+  "nunito-latin-ext.woff2": {
+    "source": "https://cdn.jsdelivr.net/npm/@fontsource-variable/nunito@5.2.7/files/nunito-latin-ext-wght-normal.woff2",
+    "sha256": "2c8d792869818ecb253a46bc3c63c7013df7aac2f69291c3c85e5cdc94160960"
+  },
+  "nunito-latin.woff2": {
+    "source": "https://cdn.jsdelivr.net/npm/@fontsource-variable/nunito@5.2.7/files/nunito-latin-wght-normal.woff2",
+    "sha256": "ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793"
+  },
+  "NUNITO-LICENSE.txt": {
+    "source": "https://cdn.jsdelivr.net/npm/@fontsource-variable/nunito@5.2.7/LICENSE",
+    "sha256": "40991bfa02ac620aae16dc527f3c47765a25e43f270d4c301ee6ab663a8d9015"
+  }
+}

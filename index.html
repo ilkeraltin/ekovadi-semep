@@ -1,957 +1,245 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103f36">
   <title>EkoVadi — UNESCO-SEMEP Çevre ve Geri Dönüşüm Oyunu</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap');
-
-    :root {
-      --bg-glass: rgba(16, 28, 24, 0.72);
-      --bg-glass-light: rgba(255, 255, 255, 0.14);
-      --border-glass: rgba(255, 255, 255, 0.18);
-      --emerald: #2fd18a;
-      --emerald-dark: #159a62;
-      --sky: #5cc5ff;
-      --gold: #ffd166;
-      --text: #f4faf7;
-      --muted: #b7cbc2;
-      --paper: #3b82f6;
-      --metal: #94a3b8;
-      --glass: #22c55e;
-      --plastic: #eab308;
-      --ewaste: #e11d48;
-    }
-
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #4e5350;
-      font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
-      color: var(--text);
-    }
-
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      cursor: pointer;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Title / Start Overlay */
-    .overlay {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at 50% 45%, rgba(18, 32, 28, 0.22), rgba(10, 18, 15, 0.72));
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      z-index: 40;
-      transition: opacity 0.45s ease, visibility 0.45s ease;
-    }
-
-    .overlay.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .card {
-      width: min(560px, 100%);
-      background: linear-gradient(160deg, rgba(18, 34, 29, 0.90), rgba(13, 24, 22, 0.88));
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 26px;
-      padding: 30px 30px 26px;
-      text-align: center;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255,255,255,0.16);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .card::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 4px;
-      background: linear-gradient(90deg, #38bdf8, #2fd18a, #ffd166, #2fd18a, #38bdf8);
-    }
-
-    .badge-unesco {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(92, 197, 255, 0.35);
-      color: #a9e2ff;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 12px;
-    }
-
-    .title {
-      font-size: clamp(36px, 6vw, 52px);
-      font-weight: 900;
-      margin: 0;
-      line-height: 1.02;
-      background: linear-gradient(135deg, #ffffff 10%, #a3f7cd 55%, #7dd3fc 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    .subtitle {
-      font-size: 14.5px;
-      line-height: 1.48;
-      color: #d5e8df;
-      margin: 12px auto 18px;
-      max-width: 460px;
-      font-weight: 600;
-    }
-
-    .legend-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 800;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #eef7f3;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      box-shadow: 0 0 8px currentColor;
-    }
-
-    .hint-box {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      border-radius: 14px;
-      padding: 11px 14px;
-      font-size: 13px;
-      color: #c9dfd6;
-      line-height: 1.45;
-      margin-bottom: 20px;
-    }
-
-    .btn-primary {
-      appearance: none;
-      border: none;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 14px 36px;
-      border-radius: 999px;
-      font-family: inherit;
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: 0.03em;
-      color: #09261b;
-      background: linear-gradient(135deg, #42e8a0, #22c55e);
-      box-shadow: 0 10px 28px rgba(47, 209, 138, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.45);
-      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-2px) scale(1.02);
-      filter: brightness(1.06);
-      box-shadow: 0 14px 34px rgba(47, 209, 138, 0.52);
-    }
-
-    .btn-primary:active {
-      transform: translateY(1px) scale(0.99);
-    }
-
-    /* HUD */
-    #hud {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 14px;
-      transition: opacity 0.35s ease;
-    }
-
-    #hud.hidden {
-      opacity: 0;
-      visibility: hidden;
-    }
-
-    .hud-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .glass-panel {
-      background: var(--bg-glass);
-      border: 1px solid var(--border-glass);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-radius: 18px;
-      padding: 11px 14px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
-      pointer-events: auto;
-    }
-
-    .level-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-
-    .level-badge {
-      background: linear-gradient(135deg, #2fd18a, #1ea87c);
-      color: #07261b;
-      font-weight: 900;
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      letter-spacing: 0.04em;
-    }
-
-    .level-name {
-      font-weight: 900;
-      font-size: 15.5px;
-      color: #f3fbf7;
-    }
-
-    .task-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .task-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #e4f2ec;
-    }
-
-    .task-item.done {
-      color: #6df2b7;
-    }
-
-    .task-check {
-      width: 18px;
-      height: 18px;
-      border-radius: 6px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.24);
-      font-size: 11px;
-      flex-shrink: 0;
-    }
-
-    .task-item.done .task-check {
-      background: #2fd18a;
-      color: #052518;
-      border-color: #2fd18a;
-    }
-
-    .cat-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-top: 7px;
-    }
-
-    .cat-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.08);
-      font-size: 11.5px;
-      font-weight: 800;
-      color: #e8f5ef;
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-
-    .cat-chip.zero {
-      opacity: 0.45;
-      color: #8be8be;
-    }
-
-    .hud-right {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .stat-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      min-width: 168px;
-    }
-
-    .score-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
-
-    .score-label {
-      font-size: 11.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      font-weight: 800;
-    }
-
-    .score-val {
-      font-size: 22px;
-      font-weight: 900;
-      color: var(--gold);
-      line-height: 1;
-    }
-
-    .eco-meter-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .eco-meter-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: #cde8dc;
-    }
-
-    .eco-bar {
-      width: 100%;
-      height: 8px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.12);
-      overflow: hidden;
-    }
-
-    .eco-bar-fill {
-      height: 100%;
-      width: 5%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #9ca3af, #84cc16, #22c55e, #38bdf8);
-      transition: width 0.45s ease;
-    }
-
-    .icon-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 13px;
-      border: 1px solid var(--border-glass);
-      background: var(--bg-glass);
-      color: var(--text);
-      font-size: 17px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      pointer-events: auto;
-      transition: transform 0.14s ease, background 0.14s ease;
-    }
-
-    .icon-btn:hover {
-      background: rgba(34, 58, 49, 0.88);
-      transform: translateY(-1px);
-    }
-
-    .hud-bottom {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .nudge-banner {
-      padding: 9px 18px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.92), rgba(14, 165, 233, 0.92));
-      color: #ffffff;
-      font-weight: 900;
-      font-size: 14px;
-      box-shadow: 0 8px 26px rgba(16, 185, 129, 0.45);
-      border: 1px solid rgba(255,255,255,0.4);
-      animation: pulseBanner 1.4s ease-in-out infinite;
-      display: none;
-    }
-
-    .nudge-banner.show {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    @keyframes pulseBanner {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.045); }
-    }
-
-    .backpack-bar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 15px;
-      border-radius: 999px;
-      background: var(--bg-glass);
-      border: 1px solid var(--border-glass);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      font-size: 13px;
-      font-weight: 800;
-    }
-
-    .bp-dots {
-      display: flex;
-      align-items: center;
-      gap: 3px;
-      max-width: 240px;
-      overflow: hidden;
-    }
-
-    .bp-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    /* Floating Popups & Hover Tooltip */
-    #float-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 25;
-    }
-
-    .float-text {
-      position: absolute;
-      font-weight: 900;
-      font-size: 15px;
-      text-shadow: 0 2px 8px rgba(0,0,0,0.65);
-      transform: translate(-50%, -50%);
-      animation: floatUp 1.05s ease-out forwards;
-      white-space: nowrap;
-    }
-
-    @keyframes floatUp {
-      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.75); }
-      15% { opacity: 1; transform: translate(-50%, -55%) scale(1.08); }
-      100% { opacity: 0; transform: translate(-50%, -185%) scale(0.95); }
-    }
-
-    #hover-tip {
-      position: fixed;
-      pointer-events: none;
-      z-index: 26;
-      padding: 5px 10px;
-      border-radius: 10px;
-      background: rgba(12, 22, 19, 0.88);
-      border: 1px solid rgba(255,255,255,0.22);
-      font-size: 12px;
-      font-weight: 800;
-      color: #f3fbf7;
-      transform: translate(-50%, -140%);
-      display: none;
-      white-space: nowrap;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
-    }
-
-    /* Compass edge indicator */
-    #edge-indicator {
-      position: fixed;
-      z-index: 22;
-      pointer-events: none;
-      display: none;
-      transform: translate(-50%, -50%);
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(14, 30, 25, 0.88);
-      border: 2px solid #2fd18a;
-      font-size: 12px;
-      font-weight: 900;
-      color: #ffffff;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.35);
-    }
-
-    /* Level Complete / Victory Stats Grid */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin: 16px 0 18px;
-    }
-
-    .stat-tile {
-      background: rgba(255,255,255,0.07);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 14px;
-      padding: 11px 10px;
-    }
-
-    .stat-tile .num {
-      font-size: 22px;
-      font-weight: 900;
-      color: #7ef2bd;
-    }
-
-    .stat-tile .lbl {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #c2dbd0;
-      margin-top: 2px;
-    }
-
-    .eco-fact {
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(92, 197, 255, 0.3);
-      border-radius: 14px;
-      padding: 11px 14px;
-      font-size: 13px;
-      line-height: 1.45;
-      color: #daf2ff;
-      font-weight: 700;
-      margin-bottom: 18px;
-    }
-
-    .eco-fact strong {
-      color: #ffd166;
-    }
-
-    .next-preview {
-      font-size: 12.5px;
-      color: #a9e8c8;
-      margin: -6px 0 16px;
-      font-weight: 700;
-    }
-
-    /* Help Mini Modal */
-    #help-card {
-      text-align: left;
-    }
-
-    .help-list {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      margin: 14px 0 18px;
-      font-size: 13.5px;
-      color: #dceee6;
-    }
-
-    .help-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(255,255,255,0.06);
-      padding: 8px 12px;
-      border-radius: 12px;
-    }
-
-    #loading-msg {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #2f3532;
-      color: #d8efe3;
-      font-weight: 800;
-      font-size: 16px;
-      z-index: 60;
-      transition: opacity 0.4s ease;
-    }
-
-    #loading-msg.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    /* Level Banner Toast */
-    #level-toast {
-      position: fixed;
-      top: 96px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-18px);
-      background: rgba(14, 30, 24, 0.88);
-      border: 1px solid rgba(47, 209, 138, 0.5);
-      border-radius: 999px;
-      padding: 8px 20px;
-      font-size: 14px;
-      font-weight: 900;
-      color: #a8f7d3;
-      box-shadow: 0 10px 28px rgba(0,0,0,0.35);
-      z-index: 24;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.35s ease, transform 0.35s ease;
-    }
-
-    #level-toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* Minimap (Bottom-Left) */
-    #minimap-wrap {
-      position: fixed;
-      left: 14px;
-      bottom: 14px;
-      width: 138px;
-      height: 138px;
-      border-radius: 50%;
-      background: rgba(12, 24, 20, 0.78);
-      border: 2px solid rgba(94, 242, 181, 0.42);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), inset 0 0 14px rgba(0, 0, 0, 0.35);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      z-index: 23;
-      overflow: hidden;
-      pointer-events: none;
-      transition: opacity 0.3s ease;
-    }
-
-    #minimap-wrap.hidden {
-      opacity: 0;
-      visibility: hidden;
-    }
-
-    #minimap {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    #minimap-label {
-      position: absolute;
-      bottom: 5px;
-      left: 0;
-      right: 0;
-      text-align: center;
-      font-size: 9.5px;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: rgba(225, 250, 238, 0.85);
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-    }
-
-    /* Version Badge */
-    .version-chip {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      color: rgba(215, 240, 228, 0.78);
-      background: rgba(12, 24, 20, 0.56);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 999px;
-      padding: 3px 9px;
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-    }
-
-    #hud-version {
-      position: fixed;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 21;
-      pointer-events: none;
-    }
-
-    #start-version {
-      position: absolute;
-      right: 16px;
-      bottom: 14px;
-    }
-
-    .help-version-row {
-      margin-top: 12px;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-      color: rgba(183, 212, 199, 0.82);
-    }
-
-    /* Mobile Virtual Joystick (Bottom-Right) */
-    #joystick-zone {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      width: 124px;
-      height: 124px;
-      border-radius: 50%;
-      background: rgba(16, 30, 26, 0.54);
-      border: 2px solid rgba(255, 255, 255, 0.28);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 18px rgba(0, 0, 0, 0.28);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      z-index: 28;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      touch-action: none;
-      pointer-events: auto;
-    }
-
-    body.has-touch #joystick-zone {
-      display: flex;
-    }
-
-    @media (pointer: coarse), (max-width: 900px) {
-      #joystick-zone {
-        display: flex;
-      }
-    }
-
-    #joystick-zone.hidden {
-      display: none !important;
-    }
-
-    #joystick-knob {
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 32%, #7ef7c5, #1ea870 72%, #0e6f4a);
-      border: 2px solid rgba(255, 255, 255, 0.72);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
-      transform: translate(0px, 0px);
-      pointer-events: none;
-    }
-
-    @media (max-width: 640px) {
-      .hud-top { flex-direction: column; align-items: stretch; gap: 8px; }
-      .hud-right { justify-content: space-between; }
-      .stat-panel { flex: 1; min-width: 0; }
-      .card { padding: 22px 18px 20px; }
-      #minimap-wrap { width: 102px; height: 102px; left: 10px; bottom: 10px; }
-      #joystick-zone { width: 108px; height: 108px; right: 12px; bottom: 12px; }
-      #joystick-knob { width: 46px; height: 46px; }
-      .backpack-bar { font-size: 11.5px; padding: 6px 11px; margin-bottom: 104px; }
-      .nudge-banner { font-size: 12px; padding: 7px 13px; }
-      .glass-panel { padding: 9px 11px; border-radius: 14px; }
-      #hud-version { top: auto; bottom: 12px; left: 50%; font-size: 10px; padding: 2px 8px; }
-    }
-  </style>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/fonts.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="loading-msg">🌿 EkoVadi hazırlanıyor...</div>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="play" viewBox="0 0 24 24"><path d="M5 4Q5 1 8 3L21 11Q23 12 21 14L8 22Q5 23 5 20Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5.6" d="M7.5 5v14m9-14v14"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9H6L12 4v16l-6-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9H6L12 4v16l-6-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="leaf" viewBox="0 0 24 24"><path d="M5 18C-2 5 14 6 21 2c1 16-6 21-16 16Z" fill="currentColor"/><path stroke="#166151" d="M4 20 15 10"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" stroke="#ffe998" stroke-width="1.5" d="M11 2.5q1-2 2 0L16 8l6 1q1 .2.3 1.4l-4.5 4.5 1 6q.1 1-1 .6L12 18.6l-5.8 2.9q-1 .4-1-.8l1-5.8-4.4-4.5q-1-1.2.3-1.4L8 8Z"/></symbol>
+    <symbol id="bag" viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 6 0M5 21h14q1 0 1-2v-7a8 7 0 0 0-16 0v7q0 2 1 2Zm3 0v-7h8v7m-6-11h4"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="2.6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6M4 14v6h6M20 4l-6 6M4 20l6-6"/></symbol>
+    <symbol id="redo" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></symbol>
+    <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7Z"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C14 9 14 10 23 12 14 14 14 15 12 24 10 15 10 14 1 12 10 10 10 9 12 0"/></symbol>
+  </svg>
+
   <div id="canvas-container"></div>
   <div id="float-layer"></div>
   <div id="hover-tip"></div>
-  <div id="edge-indicator"></div>
-  <div id="level-toast"></div>
-  <div id="minimap-wrap" class="hidden">
-    <canvas id="minimap" width="276" height="276"></canvas>
-    <div id="minimap-label">Harita</div>
-  </div>
-  <div id="joystick-zone" class="hidden" aria-label="Yönlendirme joysticki">
-    <div id="joystick-knob"></div>
-  </div>
+  <div id="level-toast" role="status"></div>
 
-  <!-- In-Game HUD -->
   <div id="hud" class="hidden">
-    <span class="version-chip" id="hud-version">v1.2.0</span>
-    <div class="hud-top">
-      <div class="glass-panel">
-        <div class="level-header">
-          <span class="level-badge" id="hud-level-badge">LEVEL 1 / 5</span>
-          <span class="level-name" id="hud-level-name">Kurak Başlangıç</span>
+    <div class="top">
+      <button id="mission" class="panel" title="Görevler ve harita">
+        <span class="level-seal" id="hud-level-badge"></span>
+        <span class="mission-info">
+          <strong id="hud-level-name"></strong>
+          <span class="objectives">
+            <span id="task-waste"><svg><use href="#bag"/></svg><span id="task-waste-text"></span></span>
+            <span id="task-mini"></span>
+            <span id="task-hub"><svg><use href="#pin"/></svg>Merkeze git</span>
+          </span>
+        </span>
+      </button>
+      <div class="panel stats">
+        <div class="points"><svg><use href="#star"/></svg><strong id="hud-score">0</strong></div>
+        <div class="eco" title="Doğa canlılığı">
+          <svg><use href="#leaf"/></svg><div class="meter"><div id="hud-eco-fill"></div></div><b id="hud-eco-pct"></b>
         </div>
-        <div class="task-list">
-          <div class="task-item" id="task-waste">
-            <span class="task-check">•</span>
-            <span id="task-waste-text">Atık Topla: 0 / 20</span>
-          </div>
-          <div class="task-item" id="task-mini" style="display:none;">
-            <span class="task-check">•</span>
-            <span id="task-mini-text">Ek Görev</span>
-          </div>
-          <div class="task-item" id="task-hub">
-            <span class="task-check">♻</span>
-            <span id="task-hub-text">Sonunda Geri Dönüşüm Noktasına bırak</span>
-          </div>
-        </div>
-        <div class="cat-pills" id="cat-pills"></div>
       </div>
-
-      <div class="hud-right">
-        <div class="glass-panel stat-panel">
-          <div class="score-row">
-            <span class="score-label">Puan</span>
-            <span class="score-val" id="hud-score">0</span>
-          </div>
-          <div class="eco-meter-wrap">
-            <div class="eco-meter-label">
-              <span>Doğa Canlılığı</span>
-              <span id="hud-eco-pct">%8</span>
-            </div>
-            <div class="eco-bar">
-              <div class="eco-bar-fill" id="hud-eco-fill"></div>
-            </div>
-          </div>
-        </div>
-        <button class="icon-btn" id="btn-audio" title="Ses Aç / Kapat">🔊</button>
-        <button class="icon-btn" id="btn-help" title="Yardım & Renk Kodları">?</button>
-      </div>
+      <button class="round audio-btn desktop" aria-label="Sesi kapat"><svg><use href="#sound"/></svg></button>
+      <button class="round" id="btn-pause" aria-label="Duraklat" title="Duraklat (Esc)"><svg><use href="#pause"/></svg></button>
     </div>
-
-    <div class="hud-bottom">
-      <div class="nudge-banner" id="nudge-banner">
-        ♻ Tüm görevler tamam! Geri Dönüşüm Noktasına ilerle
-      </div>
-      <div class="backpack-bar">
-        <span id="bp-text">🎒 Çanta: 0 atık</span>
-        <div class="bp-dots" id="bp-dots"></div>
-      </div>
+    <button id="minimap-wrap" aria-label="Vadi haritasını aç" title="Haritayı aç (M)">
+      <canvas id="minimap" width="360" height="360"></canvas>
+      <span class="expand"><svg><use href="#expand"/></svg></span>
+    </button>
+    <div id="joystick-zone" aria-label="Yön çubuğu">
+      <div id="joystick-knob"></div>
     </div>
+    <button id="btn-guide" class="round desktop" aria-label="Nasıl oynanır?" title="Nasıl oynanır?"><svg><use href="#book"/></svg></button>
   </div>
 
-  <!-- Start Screen -->
-  <div class="overlay" id="start-overlay">
-    <div class="card">
-      <div class="badge-unesco">🌍 UNESCO · SEMEP Projesi</div>
-      <h1 class="title">EkoVadi</h1>
-      <p class="subtitle">
-        İklim Değişikliğinde Dirençli Yaşam Alanları için <strong>Su, Ekosistem, Teknoloji</strong> Odaklı Çözümler
-      </p>
-      <div class="legend-row">
-        <span class="pill"><span class="dot" style="color:#3b82f6;background:#3b82f6"></span>Kağıt</span>
-        <span class="pill"><span class="dot" style="color:#94a3b8;background:#94a3b8"></span>Metal</span>
-        <span class="pill"><span class="dot" style="color:#22c55e;background:#22c55e"></span>Cam</span>
-        <span class="pill"><span class="dot" style="color:#eab308;background:#eab308"></span>Plastik (Lv.2+)</span>
-        <span class="pill"><span class="dot" style="color:#f43f5e;background:#f43f5e"></span>E-Atık (Lv.4+)</span>
-      </div>
-      <div class="hint-box">
-        🖱️ <strong>Fare ile tıkla/sürükle</strong> • 📱 Mobilde <strong>joystick</strong> ile yönlendir.<br/>
-        Çöpleri topla, akarsuyun karşısına <strong>ahşap köprülerden</strong> geç ve her level sonunda <strong>Geri Dönüşüm Noktasına</strong> bırak.<br/>
-        Sol alttaki <strong>minimap</strong> görev noktalarını gösterir; her levelde harita düzeni yenilenir!
-      </div>
-      <button class="btn-primary" id="btn-start">▶ OYUNA BAŞLA</button>
+  <main id="start-overlay">
+    <button class="round audio-btn" id="btn-audio" aria-label="Sesi kapat"><svg><use href="#sound"/></svg></button>
+    <div class="partners">
+      <span class="unesco" role="img" aria-label="UNESCO Türkiye Millî Komisyonu"></span>
+      <span class="tak" role="img" aria-label="TAK Okulları"></span>
     </div>
-    <span class="version-chip" id="start-version">v1.2.0</span>
-  </div>
+    <div id="brand">
+      <h1 aria-label="EkoVadi">
+        <svg class="logo" viewBox="0 0 555 158" aria-hidden="true">
+          <defs>
+            <linearGradient id="cream" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff0bd"/></linearGradient>
+            <linearGradient id="lime" x2="0" y2="1"><stop stop-color="#edff81"/><stop offset="1" stop-color="#95ed35"/></linearGradient>
+            <path id="eko" d="M39 54Q39 40 52 39L99 35Q113 34 113 47Q114 60 101 61L72 63 72 78 96 76Q108 75 108 88Q108 100 96 101L73 103 74 119 105 116Q117 115 118 128Q120 139 107 141L59 146Q45 147 45 132Z
+              M122 43Q121 29 136 28Q151 27 152 40L154 81 173 58Q182 48 193 57Q205 67 195 78L178 96 201 118Q210 128 199 137Q188 146 179 136L155 111 156 128Q157 141 142 142Q127 143 126 130Z
+              M204 95C203 38 288 36 289 91C291 150 206 151 204 95Z M235 94C235 117 259 117 259 93C258 70 234 70 235 94Z" fill-rule="evenodd"/>
+            <path id="vadi" d="M281 47Q277 32 294 29Q308 26 313 41L330 98 350 40Q356 26 371 31Q387 36 381 51L349 126Q344 138 329 138Q312 138 308 125Z
+              M424 62C430 51 452 54 452 69L449 128C449 145 427 145 422 134C398 150 366 134 367 99C368 65 400 45 424 62Z M398 98C397 122 421 123 422 99C423 76 399 76 398 98Z
+              M501 65L503 39Q504 26 519 28Q534 30 532 44L524 132C523 148 501 147 497 136C472 152 446 133 449 100C452 68 476 51 501 65Z M478 102C476 125 498 127 500 104C502 81 480 78 478 102Z
+              M539 84Q541 69 555 71Q571 73 569 88L563 137Q561 151 546 149Q531 148 533 133Z" fill-rule="evenodd"/>
+            <g id="letters" stroke-linejoin="round"><use href="#eko"/><use href="#vadi" transform="translate(21 -3) scale(.93 1)"/></g>
+          </defs>
+          <g transform="translate(2 3) scale(.94 .94)">
+            <use href="#letters" transform="translate(0 7)" stroke="#0a4937" stroke-width="17" fill="#0a4937"/>
+            <use href="#letters" stroke="#11613e" stroke-width="15" fill="#11613e"/>
+            <use href="#eko" transform="translate(0 4)" fill="#e1ae57"/>
+            <use href="#vadi" transform="translate(21 1) scale(.93 1)" fill="#53b62b"/>
+            <use href="#eko" fill="url(#cream)"/>
+            <use href="#vadi" transform="translate(21 -3) scale(.93 1)" fill="url(#lime)"/>
+            <g transform="translate(15 0)" stroke="#11613e" stroke-width="8" stroke-linejoin="round">
+              <path d="M519 57Q509 22 482 21Q485 51 519 57Z" fill="#9de936"/>
+              <path d="M520 58Q516 16 562 10Q561 52 520 58Z" fill="#b9f53b"/>
+            </g>
+            <path transform="translate(15 0)" d="M518 58Q531 36 546 28L520 62" fill="#11613e"/>
+          </g>
+          <use href="#spark" x="0" y="62" width="28" height="31" color="#ffef80"/>
+          <use href="#spark" x="11" y="39" width="14" height="15" color="white"/>
+          <use href="#spark" x="397" y="6" width="28" height="31" color="#fff79b"/>
+        </svg>
+      </h1>
+      <div class="project-name">UNESCO-SEMEP</div>
+      <p>İklim Değişikliğine Dirençli Yaşam Alanları İçin<br>Su, Ekosistem ve Teknoloji Odaklı Çözümler</p>
+    </div>
+    <div class="emblem" aria-hidden="true">
+      <div class="earth">
+        <div class="planet"></div>
+        <span class="bubble drop">
+          <svg viewBox="0 0 48 48">
+            <path fill="#0685d4" d="M24 2C17 16 8 21 8 30a16 16 0 1 0 32 0C40 21 31 16 24 2Z"/>
+            <path d="M15 28Q13 35 20 38" stroke="white" stroke-width="4"/>
+          </svg>
+        </span>
+        <span class="bubble sprout">
+          <svg viewBox="0 0 48 48">
+            <path fill="#9bd623" d="M24 30C24 12 13 10 2 9c2 15 7 20 22 21"/>
+            <path fill="#42ae40" d="M24 25C24 8 35 5 46 3c0 15-7 22-22 22"/>
+            <path d="M24 41V25l12-12M24 31 12 18M12 42q12-5 24 0" stroke="#146534" stroke-width="3"/>
+          </svg>
+        </span>
+        <span class="bubble recycle">
+          <svg viewBox="0 0 48 48">
+            <g id="recycle-arm" fill="#22943e"><path d="m9 18 7-12q2-3 6-3h4q4 0 6 4l4 7 5-3-4 14-14-4 6-3-6-10-8 14z"/></g>
+            <use href="#recycle-arm" transform="rotate(120 24 25)"/><use href="#recycle-arm" transform="rotate(240 24 25)"/>
+          </svg>
+        </span>
+        <span class="bubble wind">
+          <svg viewBox="0 0 48 48">
+            <path fill="#20639c" d="M22 22h4l2 24h-8Z"/>
+            <g class="turbine" fill="#0aa4cb">
+              <path id="blade" d="M23 23 19 13 26 1 27 16 25 23Z"/>
+              <use href="#blade" transform="rotate(120 24 23)"/><use href="#blade" transform="rotate(240 24 23)"/>
+              <circle cx="24" cy="23" r="4" fill="#15648a"/>
+            </g>
+          </svg>
+        </span>
+        <span class="bubble solar">
+          <svg viewBox="0 0 48 48">
+            <circle cx="34" cy="11" r="9" fill="#ffc61e"/>
+            <path stroke="#155080" stroke-width="4" d="M24 30v12m-9 0h18"/>
+            <path fill="#147ccb" stroke="#155080" stroke-width="3" d="M9 14h30l6 19H3Z"/>
+            <path stroke="#fff" stroke-width="1.7" d="M19 15 17 32M29 15 31 32M8 23H40"/>
+          </svg>
+        </span>
+      </div>
+    </div>
+    <div class="start-actions">
+      <button class="primary" id="btn-start" disabled><svg><use href="#play"/></svg><span>Oyuna başla</span></button>
+      <button class="subtle" id="btn-help"><svg><use href="#book"/></svg>Nasıl oynanır?</button>
+      <div id="loading-msg" role="status">Vadi hazırlanıyor…</div>
+    </div>
+    <span id="start-version"></span>
+  </main>
 
-  <!-- Level Complete Overlay -->
-  <div class="overlay hidden" id="level-overlay">
+  <dialog id="pause-overlay" aria-labelledby="pause-title">
+    <form method="dialog" class="card">
+      <div class="kicker" id="pause-level"></div>
+      <h2 id="pause-title">Oyun duraklatıldı</h2>
+      <button class="primary"><svg><use href="#play"/></svg>Devam et</button>
+      <div class="options">
+        <button class="secondary audio-btn" type="button"><svg><use href="#sound"/></svg><span>Ses açık</span></button>
+        <button class="secondary" id="btn-instructions" type="button"><svg><use href="#book"/></svg>Rehber</button>
+      </div>
+      <button class="text-btn" id="btn-restart" type="button"><svg><use href="#redo"/></svg>Baştan başla</button>
+    </form>
+  </dialog>
+  <dialog id="confirm-overlay" aria-labelledby="confirm-title">
+    <form method="dialog" class="card">
+      <h2 id="confirm-title">Baştan başlansın mı?</h2>
+      <p>Puanın ve bölüm ilerlemen sıfırlanacak.</p>
+      <button class="primary">Vazgeç</button>
+      <button id="btn-confirm" class="text-btn" type="button">Evet, baştan başla</button>
+    </form>
+  </dialog>
+  <dialog id="map-overlay" aria-labelledby="map-title">
+    <form method="dialog" class="card">
+      <button class="dismiss" aria-label="Haritayı kapat"><svg><use href="#close"/></svg></button>
+      <section>
+        <div class="kicker" id="map-level"></div>
+        <h2 id="map-title">Vadi haritası</h2>
+        <div id="map-goal"></div>
+        <div id="cat-pills"></div>
+      </section>
+      <div>
+        <canvas id="big-map" width="720" height="720" aria-label="Yürümek istediğin noktayı seç"></canvas>
+        <p class="map-tip">Gitmek istediğin yere dokun.</p>
+      </div>
+      <button id="btn-nearest" class="primary" type="button"><svg><use href="#compass"/></svg><span>En yakın hedefe git</span></button>
+    </form>
+  </dialog>
+  <dialog id="help-overlay" aria-labelledby="help-title">
+    <form method="dialog" class="card">
+      <button class="dismiss" aria-label="Rehberi kapat"><svg><use href="#close"/></svg></button>
+      <div class="kicker">Vadi rehberi</div>
+      <h2 id="help-title">Nasıl oynanır?</h2>
+      <div class="instructions">
+        <p><svg><use href="#compass"/></svg><span><b>Yolunu seç.</b> Zemine dokun veya tıkla. Yön çubuğu, WASD ya da ok tuşlarıyla kendin yürü. İki parmakla veya fare tekerleğiyle yakınlaş.</span></p>
+        <p><svg><use href="#bag"/></svg><span><b>Atıkları topla.</b> Yaklaşınca çantana girerler. Art arda üç atık toplarsan seri bonusu kazanırsın. Elmas işaretleri ek görevleri gösterir.</span></p>
+        <p><svg><use href="#pin"/></svg><span><b>Merkeze dön.</b> Haritayı aç (M) ve bir nokta seç. Karakterin köprüleri kullanarak oraya yürür. Görevler bitince yeşil merkeze git.</span></p>
+      </div>
+      <h3>Sıfır atık kutuları</h3>
+      <div id="legend"></div>
+      <button class="primary" id="btn-close-help">Anladım</button>
+      <small id="help-version"></small>
+    </form>
+  </dialog>
+  <dialog id="level-overlay" aria-labelledby="lv-title">
     <div class="card">
-      <div class="badge-unesco" id="lv-badge">LEVEL 1 TAMAMLANDI</div>
-      <h2 class="title" style="font-size:clamp(28px,4.5vw,38px);" id="lv-title">Orman Nefes Almaya Başladı!</h2>
+      <div class="kicker" id="lv-badge"></div>
+      <h2 id="lv-title"></h2>
       <div class="stats-grid" id="lv-stats"></div>
-      <div class="eco-fact" id="lv-fact"></div>
-      <div class="next-preview" id="lv-next-preview"></div>
-      <button class="btn-primary" id="btn-next-level">Sonraki Levele Geç →</button>
+      <p class="eco-fact" id="lv-fact"></p>
+      <p class="next-preview" id="lv-next-preview"></p>
+      <button class="primary" id="btn-next-level">Sonraki bölüm<svg><use href="#next"/></svg></button>
     </div>
-  </div>
-
-  <!-- Final Victory Overlay -->
-  <div class="overlay hidden" id="victory-overlay">
+  </dialog>
+  <dialog id="victory-overlay" aria-labelledby="vic-title">
     <div class="card">
-      <div class="badge-unesco">🏆 TEBRİKLER · UNESCO-SEMEP</div>
-      <h2 class="title" style="font-size:clamp(28px,5vw,42px);">Dirençli Yaşam Alanı!</h2>
-      <p class="subtitle" style="margin-bottom:12px;">
-        Tüm atıkları ayrıştırdın, suyu arıttın, fidanları diktin ve temiz enerjiyi devreye aldın. Gökyüzü yeniden masmavi!
-      </p>
+      <div class="kicker">5 bölüm tamamlandı</div>
+      <h2 id="vic-title">Vadiye hayat verdin!</h2>
       <div class="stats-grid" id="vic-stats"></div>
-      <div class="eco-fact">
-        <strong>🌱 Eko-Mesaj:</strong> Su, ekosistem ve teknoloji bir araya geldiğinde iklim değişikliğine dirençli, sürdürülebilir şehirler ve ormanlar hepimiz için mümkün!
-      </div>
-      <button class="btn-primary" id="btn-replay">↻ Yeniden Oyna</button>
+      <p class="eco-fact">Tüm atıkları ayrıştırdın, suyu arıttın, fidanları diktin ve temiz enerjiyi devreye aldın. Gökyüzü yeniden masmavi!</p>
+      <button class="primary" id="btn-replay"><svg><use href="#redo"/></svg>Yeniden oyna</button>
     </div>
-  </div>
+  </dialog>
 
-  <!-- Help Overlay -->
-  <div class="overlay hidden" id="help-overlay">
-    <div class="card" id="help-card">
-      <div class="badge-unesco">📖 Rehber & Sıfır Atık Renkleri</div>
-      <div class="help-list">
-        <div class="help-row"><span class="dot" style="color:#3b82f6;background:#3b82f6"></span><strong>Kağıt (Mavi Kutu):</strong> Buruşuk kağıt, karton kutu, gazete (+10 puan)</div>
-        <div class="help-row"><span class="dot" style="color:#94a3b8;background:#94a3b8"></span><strong>Metal (Gri Kutu):</strong> İçecek kutusu, konserve, metal dişli (+15 puan)</div>
-        <div class="help-row"><span class="dot" style="color:#22c55e;background:#22c55e"></span><strong>Cam (Yeşil Kutu):</strong> Yeşil/kehribar şişe, cam kavanoz (+20 puan)</div>
-        <div class="help-row"><span class="dot" style="color:#eab308;background:#eab308"></span><strong>Plastik (Sarı Kutu):</strong> Su şişesi, plastik bardak (+15 puan)</div>
-        <div class="help-row"><span class="dot" style="color:#f43f5e;background:#f43f5e"></span><strong>E-Atık (Kırmızı Kutu):</strong> Devre kartı, pil (+25 puan)</div>
-        <div class="help-row">🖱️ <strong>Kontrol:</strong> Fareyle tıkla/sürükle, mobilde sağ alttaki joystick (veya WASD / Ok tuşları, tekerlek ile yakınlaştır).</div>
-        <div class="help-row">🌉 <strong>Akarsu:</strong> Sudan doğrudan geçilemez; karşı yakaya geçmek için ahşap köprüleri kullan.</div>
-        <div class="help-row">🗺️ <strong>Minimap:</strong> Sol alttaki haritada kalan atık noktaları, köprüler ve geri dönüşüm merkezi görünür.</div>
-        <div class="help-row">♻ <strong>Geri Dönüşüm:</strong> Tüm atıkları ve ek görevleri bitirince merkeze giderek ayrıştır.</div>
-      </div>
-      <div style="text-align:center;">
-        <button class="btn-primary" id="btn-close-help" style="padding:11px 28px;font-size:15px;">Oyuna Dön</button>
-      </div>
-      <div class="help-version-row" id="help-version">Sürüm: v1.2.0 · UNESCO-SEMEP</div>
-    </div>
-  </div>
-
-  <script type="module">
-    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-    // =========================================================================
-    // 1. CONFIG, LEVEL DEFINITIONS & ENVIRONMENT KEYFRAMES
-    // =========================================================================
-    const APP_VERSION = 'v1.2.0';
-    document.getElementById('hud-version').textContent = APP_VERSION;
-    document.getElementById('start-version').textContent = APP_VERSION;
-    document.getElementById('help-version').textContent = `Sürüm: ${APP_VERSION} · UNESCO-SEMEP`;
+  <script src="vendor/three.min.js"></script>
+  <script src="navigation.js"></script>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const APP_VERSION = 'v1.3.0';
+    $('start-version').textContent = APP_VERSION;
+    $('help-version').textContent = APP_VERSION + ' · UNESCO-SEMEP';
+    const loadingTimer = setTimeout(() => {
+      $('loading-msg').textContent = 'Oyun başlatılamadı. WebGL destekli bir tarayıcıda tekrar dene.';
+    }, 10000);
 
     const WASTE_TYPES = {
       paper:   { label: 'Kağıt',   color: '#3b82f6', hex: 0x3b82f6, binIndex: 0, points: 10, waterL: 26, co2Kg: 0.45, treeShare: 0.04 },
@@ -970,7 +258,7 @@
         miniTask: null,
         doneTitle: 'İlk Adım Atıldı!',
         fact: '<strong>Metal ve Enerji:</strong> 1 alüminyum içecek kutusu geri dönüştürüldüğünde, bir televizyonu yaklaşık 3 saat çalıştıracak kadar enerji tasarrufu sağlanır.',
-        nextPreview: 'Sırada Level 2: Plastik atıklar ekleniyor + 3 Su Vanasını açma görevi!'
+        nextPreview: '2. bölümde plastik atıkları topla ve 3 su vanasını aç.'
       },
       {
         num: 2,
@@ -979,7 +267,7 @@
         miniTask: { type: 'valve', count: 3, label: 'Su Vanası Aç', icon: '💧' },
         doneTitle: 'Dere Yeniden Akıyor!',
         fact: '<strong>Su Tasarrufu:</strong> 1 ton kağıt geri dönüştürülerek 17 ağaç ve yaklaşık 26.000 litre temiz su korunabilir.',
-        nextPreview: 'Sırada Level 3: Ormanı yeşertmek için 5 Fidan dikme görevi!'
+        nextPreview: '3. bölümde 5 fidan dikerek ormanı yeşert.'
       },
       {
         num: 3,
@@ -988,7 +276,7 @@
         miniTask: { type: 'sapling', count: 5, label: 'Fidan Dik', icon: '🌱' },
         doneTitle: 'Orman Canlanıyor!',
         fact: '<strong>Ekosistem ve Cam:</strong> Cam sonsuz kez kalite kaybetmeden geri dönüştürülebilir; doğaya bırakıldığında yok olması binlerce yılı bulabilir.',
-        nextPreview: 'Sırada Level 4: E-Atıklar ve 4 Akıllı Güneş Sensörü görevi!'
+        nextPreview: '4. bölümde elektronik atıkları topla ve 4 güneş sensörünü aç.'
       },
       {
         num: 4,
@@ -997,7 +285,7 @@
         miniTask: { type: 'solar', count: 4, label: 'Güneş Sensörü Aç', icon: '☀️' },
         doneTitle: 'Akıllı Vadi Devrede!',
         fact: '<strong>Teknoloji Çözümleri:</strong> Güneş enerjili akıllı su ve nem sensörleri, tarım ve kentlerde su tüketimini %30’a kadar azaltabilir.',
-        nextPreview: 'Final — Level 5: 3 Eko-Enerji Kulesini çalıştırıp gökyüzünü masmavi yap!'
+        nextPreview: 'Son bölümde 3 rüzgâr türbinini çalıştır.'
       },
       {
         num: 5,
@@ -1010,33 +298,33 @@
       }
     ];
 
-    // 6 keyframes: 0 (dirty L1 start) -> 1 (end L1) -> 2 (end L2) -> 3 (end L3) -> 4 (end L4) -> 5 (blue sky L5 complete!)
+    // 6 keyframes: 0 (dry L1 start) -> 1 (end L1) -> 2 (end L2) -> 3 (end L3) -> 4 (end L4) -> 5 (blue sky L5 complete!)
     const ENV_KEYS = [
-      { // 0: Parched, smoky, dead grey forest
-        skyTop: 0x5c5b59, skyMid: 0x7c7872, skyBot: 0x998e82,
-        fogColor: 0x857e75, fogNear: 30, fogFar: 92,
-        sunColor: 0xd4cbc0, sunIntensity: 0.95, sunDisc: 0xebe2d4, sunStrength: 0.16,
-        hemiSky: 0x9c9891, hemiGround: 0x4f463d, hemiInt: 0.62,
-        groundTint: 0x7d6d5a, groundGreenMix: 0.0,
+      { // 0: Parched valley, bare branches and ochre leaves
+        skyTop: 0x739bb5, skyMid: 0xffdaa1, skyBot: 0xf3bd83,
+        fogColor: 0xd6ac87, fogNear: 30, fogFar: 92,
+        sunColor: 0xffe6bc, sunIntensity: 1.4, sunDisc: 0xebe2d4, sunStrength: 0.16,
+        hemiSky: 0xfff3cf, hemiGround: 0x856544, hemiInt: 0.82,
+        groundTint: 0xd6a356, groundGreenMix: 0.0,
         riverLevel: -1.35, riverColor: 0x4f493f, riverOpacity: 0.0,
-        foliageScale: 0.001, foliageColor: 0x6b6352,
+        foliageScale: 0.53, foliageColor: 0xce7b2c,
         bushScale: 0.001, flowerScale: 0.001,
         cloudColor: 0x9e9a94, cloudOpacity: 0.72,
-        barkColor: 0x5c534c, mountainColor: 0x69645e,
+        barkColor: 0x794329, mountainColor: 0x967668,
         dustOpacity: 0.55, birdVis: 0.0, butterflyVis: 0.0, lilyVis: 0.0,
         exposure: 0.96
       },
-      { // 1: Slightly clearer dusk grey -> warm taupe
-        skyTop: 0x687278, skyMid: 0x8c9394, skyBot: 0xb1aea4,
-        fogColor: 0x959996, fogNear: 36, fogFar: 105,
-        sunColor: 0xe6dcc8, sunIntensity: 1.15, sunDisc: 0xf7e8c8, sunStrength: 0.28,
+      { // 1: Water begins to return
+        skyTop: 0x618ba7, skyMid: 0xafd6d9, skyBot: 0xffe6bb,
+        fogColor: 0xc0c6b5, fogNear: 36, fogFar: 105,
+        sunColor: 0xffecc8, sunIntensity: 1.46, sunDisc: 0xf7e8c8, sunStrength: 0.28,
         hemiSky: 0xb1b8b8, hemiGround: 0x575243, hemiInt: 0.70,
-        groundTint: 0x7b755b, groundGreenMix: 0.20,
-        riverLevel: -0.92, riverColor: 0x546e6e, riverOpacity: 0.45,
-        foliageScale: 0.28, foliageColor: 0x70784e,
+        groundTint: 0xacb948, groundGreenMix: 0.20,
+        riverLevel: -0.69, riverColor: 0x36aec0, riverOpacity: 0.74,
+        foliageScale: 0.7, foliageColor: 0xb5ab3c,
         bushScale: 0.18, flowerScale: 0.001,
         cloudColor: 0xc2c3be, cloudOpacity: 0.74,
-        barkColor: 0x605246, mountainColor: 0x6c7474,
+        barkColor: 0x774c32, mountainColor: 0x6c7474,
         dustOpacity: 0.30, birdVis: 0.0, butterflyVis: 0.0, lilyVis: 0.0,
         exposure: 1.00
       },
@@ -1045,9 +333,9 @@
         fogColor: 0xa4c0c7, fogNear: 42, fogFar: 120,
         sunColor: 0xf7ebd2, sunIntensity: 1.38, sunDisc: 0xfff1cf, sunStrength: 0.42,
         hemiSky: 0xb7d4e0, hemiGround: 0x556145, hemiInt: 0.78,
-        groundTint: 0x6a8352, groundGreenMix: 0.48,
-        riverLevel: -0.58, riverColor: 0x38889e, riverOpacity: 0.78,
-        foliageScale: 0.56, foliageColor: 0x5e8d44,
+        groundTint: 0x97c648, groundGreenMix: 0.48,
+        riverLevel: -0.58, riverColor: 0x20b2ca, riverOpacity: 0.88,
+        foliageScale: 0.78, foliageColor: 0x76a839,
         bushScale: 0.52, flowerScale: 0.22,
         cloudColor: 0xdce5e8, cloudOpacity: 0.80,
         barkColor: 0x65503e, mountainColor: 0x69808a,
@@ -1059,9 +347,9 @@
         fogColor: 0xa9d1eb, fogNear: 50, fogFar: 135,
         sunColor: 0xfff1d4, sunIntensity: 1.62, sunDisc: 0xfff5d6, sunStrength: 0.58,
         hemiSky: 0x9fd0f5, hemiGround: 0x4c6e42, hemiInt: 0.88,
-        groundTint: 0x55914a, groundGreenMix: 0.74,
+        groundTint: 0x78bf49, groundGreenMix: 0.74,
         riverLevel: -0.42, riverColor: 0x26a3c9, riverOpacity: 0.86,
-        foliageScale: 0.82, foliageColor: 0x459c3f,
+        foliageScale: 0.82, foliageColor: 0x5aaa35,
         bushScale: 0.80, flowerScale: 0.65,
         cloudColor: 0xf1f6fa, cloudOpacity: 0.88,
         barkColor: 0x6c5139, mountainColor: 0x5f859b,
@@ -1073,7 +361,7 @@
         fogColor: 0xa4d4f7, fogNear: 58, fogFar: 155,
         sunColor: 0xfff4d9, sunIntensity: 1.82, sunDisc: 0xfff9e2, sunStrength: 0.72,
         hemiSky: 0x9ad2ff, hemiGround: 0x467641, hemiInt: 0.96,
-        groundTint: 0x459b44, groundGreenMix: 0.92,
+        groundTint: 0x68c542, groundGreenMix: 0.92,
         riverLevel: -0.34, riverColor: 0x1bb2e0, riverOpacity: 0.90,
         foliageScale: 0.96, foliageColor: 0x35a13d,
         bushScale: 0.95, flowerScale: 0.90,
@@ -1087,7 +375,7 @@
         fogColor: 0xb2defe, fogNear: 68, fogFar: 175,
         sunColor: 0xfff6dc, sunIntensity: 2.02, sunDisc: 0xfffbe6, sunStrength: 0.90,
         hemiSky: 0xa6dcff, hemiGround: 0x3e8245, hemiInt: 1.04,
-        groundTint: 0x3da846, groundGreenMix: 1.0,
+        groundTint: 0x62cc47, groundGreenMix: 1.0,
         riverLevel: -0.30, riverColor: 0x14bee8, riverOpacity: 0.92,
         foliageScale: 1.12, foliageColor: 0x2fb344,
         bushScale: 1.1, flowerScale: 1.15,
@@ -1832,8 +1120,9 @@
     const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 280);
     let camZoom = 1.0;
 
+    const compact = matchMedia('(pointer: coarse), (max-width: 700px)').matches;
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1933,7 +1222,7 @@
     const sunLight = new THREE.DirectionalLight(ENV_KEYS[0].sunColor, ENV_KEYS[0].sunIntensity);
     sunLight.position.set(18, 34, 22);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.mapSize.setScalar(compact ? 1024 : 2048);
     sunLight.shadow.camera.near = 4;
     sunLight.shadow.camera.far = 95;
     sunLight.shadow.camera.left = -30;
@@ -2297,13 +1586,13 @@
         new THREE.MeshBasicMaterial({
           color: WASTE_TYPES[type].hex,
           transparent: true,
-          opacity: 0.42,
+          opacity: 0.86, toneMapped: false,
           side: THREE.DoubleSide,
           depthWrite: false
         })
       );
       halo.rotation.x = -Math.PI / 2;
-      halo.position.y = 0.03;
+      halo.position.y = 0.085;
       g.add(halo);
       g.userData.halo = halo;
 
@@ -2649,6 +1938,35 @@
       }
     }
 
+    // A single mesh for all grass blades. Their tint follows the valley's recovery.
+    const grassMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    function buildMeadow(rand) {
+      const vertices = [], colors = [];
+      for (let i = 0; i < 820; i++) {
+        const x = rand() * 46 - 23, z = rand() * 46 - 23;
+        if (Math.hypot(x, z) > 22 || isInsideRiver(x, z, .6) || isOnBridge(x, z, .5)) continue;
+        if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS) continue;
+        const size = .12 + rand() * .28;
+        const y = terrainHeight(x, z) - .035;
+        for (let blade = 0; blade < 5; blade++) {
+          const a = rand() * Math.PI * 2;
+          const dx = Math.cos(a) * size, dz = Math.sin(a) * size;
+          const bx = x + dx * .35, bz = z + dz * .35;
+          vertices.push(bx + dz * .19, y, bz - dx * .19, bx - dz * .19, y, bz + dx * .19,
+            bx + dx * .62, y + size * (.6 + rand()), bz + dz * .62);
+          const light = .85 + rand() * .65;
+          colors.push(.4,.25,.12, .4,.25,.12, light,light,.8);
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geometry.computeVertexNormals();
+      const mesh = new THREE.Mesh(geometry, grassMat);
+      mesh.receiveShadow = true;
+      worldDecorGroup.add(mesh);
+    }
+
     function buildLevelWorld(idx) {
       currentMap = MAP_CONFIGS[idx];
       HUB_POS.set(currentMap.hub[0], currentMap.hub[1]);
@@ -2670,7 +1988,8 @@
         const rc = riverCenterX(bz);
         const dr = Math.abs(bx - rc);
         const rw = riverHalfWidth(bz);
-        const shade = dr < rw * 1.12 ? 0.70 : (r > WORLD_RADIUS ? 0.85 : 1.0);
+        const variation = .94 + .14 * Math.sin(bx * .9 + bz) * Math.sin(bz * .65) + .09 * Math.cos(bx * .72 - bz * .8);
+        const shade = dr < rw * 1.12 ? .62 : (r > WORLD_RADIUS ? .74 : variation);
         tCol.setXYZ(i, shade, shade, shade);
       }
       tPos.needsUpdate = true;
@@ -2688,9 +2007,7 @@
       waterGeo.computeVertexNormals();
 
       // Clear previous level world props
-      while (worldDecorGroup.children.length > 0) {
-        worldDecorGroup.remove(worldDecorGroup.children[0]);
-      }
+      clearGroup(worldDecorGroup);
       colliders.length = 0;
       trees = [];
       bushes = [];
@@ -2733,6 +2050,7 @@
       });
 
       const rand = makeSeededRand(currentMap.seed);
+      buildMeadow(makeSeededRand(currentMap.seed + 11));
       const treePositions = [];
       for (let i = 0; i < 180 && treePositions.length < currentMap.treeCount; i++) {
         const ang = rand() * Math.PI * 2;
@@ -2817,6 +2135,7 @@
         if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + 1.8) continue;
         if (isInsideRiver(x, z, 1.0)) continue;
         if (BRIDGE_ZS.some(bz => Math.abs(z - bz) < 2.4 && Math.abs(x - riverCenterX(bz)) < 5.0)) continue;
+        if (Math.hypot(x - currentMap.spawn[0], z - currentMap.spawn[1]) < 3.6) continue;
         if (treePositions.some(p => Math.hypot(p.x - x, p.z - z) < 2.2)) continue;
         const rs = 0.6 + rand() * 0.55;
         const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), rockMat);
@@ -2945,7 +2264,7 @@
     const shirtMat = new THREE.MeshStandardMaterial({ color: 0xe6f4ef, roughness: 0.75 });
     const pantMat = new THREE.MeshStandardMaterial({ color: 0x2c4257, roughness: 0.8 });
     const shoeMat = new THREE.MeshStandardMaterial({ color: 0x4b382a, roughness: 0.85 });
-    const capMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.55 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xffbd18, roughness: 0.55 });
 
     // Legs
     const legL = new THREE.Group(); legL.position.set(-0.18, 0.72, 0);
@@ -2991,7 +2310,7 @@
     backpack.position.set(0, 1.15, -0.34);
     const packBox = new THREE.Mesh(
       new THREE.BoxGeometry(0.56, 0.62, 0.30),
-      new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.7 })
+      new THREE.MeshStandardMaterial({ color: 0xf3751c, roughness: 0.7 })
     );
     packBox.castShadow = true;
     backpack.add(packBox);
@@ -3000,6 +2319,11 @@
     backpack.add(packStack);
 
     // Subtle soft player shadow/ring
+    const contact = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.35),
+      new THREE.MeshBasicMaterial({ map: TEX.glow, color: 0x261909, transparent: true, opacity: .78, depthWrite: false }));
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.y = .056;
+    player.add(contact);
     const playerRing = new THREE.Mesh(
       new THREE.RingGeometry(0.56, 0.66, 24),
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })
@@ -3008,7 +2332,18 @@
     playerRing.position.y = 0.06;
 
     player.add(legL, legR, torso, stripe, armL, armR, head, eyeL, eyeR, cap, visor, leafBadge, backpack, playerRing);
-    player.position.set(0, walkableHeight(0, 8.5), 8.5);
+    player.scale.setScalar(1.13);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(.319, 16, 10, 0, Math.PI * 2, 1.4, 1.18), shoeMat);
+    hair.position.set(0, 1.84, -.062);
+    player.add(hair);
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(.177, 24), new THREE.MeshBasicMaterial({ color: 0xfff5df }));
+    patch.position.z = -.154;
+    patch.rotation.y = Math.PI;
+    backpack.add(patch);
+    const badge = new THREE.Mesh(new THREE.SphereGeometry(.087, 10, 8), vestMat);
+    badge.scale.set(0.8, 1.5, .15); badge.rotation.z = .6;
+    badge.position.z = -.16;
+    backpack.add(badge);
     scene.add(player);
 
     // Click target indicator ring on ground
@@ -3104,10 +2439,8 @@
       bursts: [],           // particle burst objects
       envProgress: 0,       // smooth float 0..5
       targetEnvProgress: 0,
-      moveTarget: null,     // THREE.Vector2 or null
-      isPointerDown: false,
+      route: [],
       pointerNDC: new THREE.Vector2(),
-      hoveredLabel: null,
       keys: {},
       joyX: 0,
       joyY: 0,
@@ -3120,27 +2453,41 @@
     scene.add(wasteGroup, miniGroup, permanentDecorGroup);
 
     function safeSpawnPoint(existing, preferNearRiver = false, minDist = 2.05) {
-      for (let attempt = 0; attempt < 200; attempt++) {
-        let x, z;
-        if (preferNearRiver) {
-          z = -12 + Math.random() * 24;
-          const side = Math.random() > 0.5 ? 1 : -1;
-          x = riverCenterX(z) + side * (riverHalfWidth(z) + 1.05 + Math.random() * 0.45);
-        } else {
-          const ang = Math.random() * Math.PI * 2;
-          const rad = 2.5 + Math.sqrt(Math.random()) * 17.5;
-          x = Math.cos(ang) * rad;
-          z = Math.sin(ang) * rad;
-        }
-        if (Math.hypot(x, z) > WORLD_RADIUS - 2.6) continue;
-        if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + 1.45) continue;
-        if (!preferNearRiver && isInsideRiver(x, z, 0.9)) continue;
-        if (BRIDGE_ZS.some(bz => Math.abs(z - bz) < 2.2 && Math.abs(x - riverCenterX(bz)) < 4.5)) continue;
-        if (colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 0.95)) continue;
-        if (existing.some(p => Math.hypot(p.x - x, p.z - z) < minDist)) continue;
-        return new THREE.Vector2(x, z);
+      // Keep every fallback on accessible ground, away from the player and other items.
+      function fits(x, z) {
+        return Math.hypot(x, z) < WORLD_RADIUS - 2.6
+          && Math.hypot(x - currentMap.spawn[0], z - currentMap.spawn[1]) > 2.9
+          && Math.hypot(x - HUB_POS.x, z - HUB_POS.y) > HUB_RADIUS + 1.45
+          && !isInsideRiver(x, z, .9)
+          && !BRIDGE_ZS.some(bz => Math.abs(z - bz) < 2.2 && Math.abs(x - riverCenterX(bz)) < 4.5)
+          && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + .95)
+          && !existing.some(p => Math.hypot(p.x - x, p.y - z) < minDist);
       }
-      return new THREE.Vector2((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14 + 4);
+      // Start each level with two discoverable items in the phone camera's field.
+      if (existing.length < 2 && !preferNearRiver) {
+        const [sx, sz] = currentMap.spawn;
+        const side = existing.length ? 1 : -1;
+        for (let i = 0; i < 60; i++) {
+          const x = sx + side * (.8 + Math.random() * 2.8);
+          const z = sz - 1.2 - Math.random() * 5.2;
+          if (fits(x, z)) return new THREE.Vector2(x, z);
+        }
+      }
+      for (let attempt = 0; attempt < 200; attempt++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 2.5 + Math.sqrt(Math.random()) * 17.5;
+        const z = preferNearRiver ? -12 + Math.random() * 24 : Math.sin(angle) * radius;
+        const x = preferNearRiver
+          ? riverCenterX(z) + (Math.random() > .5 ? 1 : -1) * (riverHalfWidth(z) + 1.05 + Math.random() * .45)
+          : Math.cos(angle) * radius;
+        if (fits(x, z)) return new THREE.Vector2(x, z);
+      }
+      for (let z = -20; z <= 20; z += .5) {
+        for (let x = -20; x <= 20; x += .5) {
+          if (fits(x, z)) return new THREE.Vector2(x, z);
+        }
+      }
+      throw new Error('Bölümde uygun görev alanı bulunamadı.');
     }
 
     function buildMiniTaskMesh(type) {
@@ -3247,12 +2594,26 @@
       return g;
     }
 
-    function clearGroup(grp) {
-      while (grp.children.length > 0) {
-        grp.remove(grp.children[0]);
-      }
+    const sharedMaterials = new Set([grassMat, bridgeMat, postMat, barkMat, foliageMat, bushMat, rockMat, lilyMat, lotusMat]);
+
+    function disposeMeshes(root) {
+      // Textures from TEX and the shared world materials outlive each level.
+      const resources = new Set();
+      root.traverse(obj => {
+        if (obj.geometry) resources.add(obj.geometry);
+        for (const mat of [obj.material].flat()) {
+          if (mat && !sharedMaterials.has(mat)) resources.add(mat);
+        }
+      });
+      resources.forEach(resource => resource.dispose());
     }
 
+    function clearGroup(group) {
+      disposeMeshes(group);
+      group.clear();
+    }
+
+    let planner;
     function loadLevel(idx) {
       state.levelIdx = idx;
       state.levelScoreStart = state.score;
@@ -3260,7 +2621,14 @@
       state.backpackItems = [];
       state.miniTasks = [];
       state.flyingArcs = [];
-      state.moveTarget = null;
+      resetControls();
+      state.route = [];
+      state.lastPickupTime = -Infinity;
+      state.comboCount = 0;
+      state.bursts.forEach(p => scene.remove(p));
+      state.bursts.length = 0;
+      targetRing.material.opacity = 0;
+      player.rotation.y = Math.PI;
       clearGroup(wasteGroup);
       clearGroup(miniGroup);
       clearGroup(packStack);
@@ -3268,6 +2636,9 @@
 
       // Rebuild terrain, river curve, bridges, Recycling Hub position & landmarks for this level!
       buildLevelWorld(idx);
+      planner = EkoNavigation.create({
+        radius: WORLD_RADIUS - 1, riverCenterX, riverHalfWidth, bridgeZs: BRIDGE_ZS, colliders
+      });
       player.position.set(currentMap.spawn[0], walkableHeight(currentMap.spawn[0], currentMap.spawn[1]), currentMap.spawn[1]);
       applyEnvironment(state.envProgress);
 
@@ -3327,7 +2698,10 @@
 
       state.targetEnvProgress = idx;
       updateHUD();
-      showToast(`LEVEL ${lvl.num}: ${lvl.name} · ${currentMap.label}`);
+      followPlayer(1);
+      camera.updateMatrixWorld();
+      if (lvl.miniTask) showToast(lvl.miniTask.label + ' · +50 puan');
+      else showToast('Yürümek için yere dokun veya tıkla');
     }
 
     // =========================================================================
@@ -3342,17 +2716,20 @@
       const el = document.createElement('div');
       el.className = 'float-text';
       el.textContent = text;
-      el.style.left = `${sx}px`;
+      el.style.left = `${Math.max(76, Math.min(innerWidth - 76, sx))}px`;
       el.style.top = `${sy}px`;
       el.style.color = color;
       floatLayer.appendChild(el);
       setTimeout(() => el.remove(), 1100);
     }
 
+    const burstGeometry = new THREE.OctahedronGeometry(.15);
+    const burstMaterials = new Map();
     function spawnBurst(pos, hexColor, count = 10) {
-      const mat = new THREE.MeshBasicMaterial({ color: hexColor });
+      if (!burstMaterials.has(hexColor)) burstMaterials.set(hexColor, new THREE.MeshBasicMaterial({ color: hexColor }));
+      const mat = burstMaterials.get(hexColor);
       for (let i = 0; i < count; i++) {
-        const p = new THREE.Mesh(new THREE.OctahedronGeometry(0.11 + Math.random() * 0.08, 0), mat);
+        const p = new THREE.Mesh(burstGeometry, mat);
         p.position.copy(pos);
         const a = Math.random() * Math.PI * 2;
         const spd = 2.0 + Math.random() * 3.2;
@@ -3397,7 +2774,7 @@
     function isLevelReadyToDeposit() {
       const allWaste = state.wasteItems.every(w => w.collected);
       const allMini = state.miniTasks.every(m => m.done);
-      return allWaste && allMini && state.backpackItems.length > 0;
+      return allWaste && allMini && state.wasteItems.length > 0 && state.backpackItems.length === state.wasteItems.length;
     }
 
     function updateEnvTarget() {
@@ -3409,63 +2786,27 @@
     }
 
     function updateHUD() {
-      const lvl = LEVELS[state.levelIdx];
-      document.getElementById('hud-level-badge').textContent = `LEVEL ${lvl.num} / 5`;
-      document.getElementById('hud-level-name').textContent = lvl.name;
-
-      const totalW = state.wasteItems.length;
-      const collectedW = state.wasteItems.filter(w => w.collected).length;
-      const wEl = document.getElementById('task-waste');
-      document.getElementById('task-waste-text').textContent = `Atık Topla: ${collectedW} / ${totalW}`;
-      wEl.classList.toggle('done', collectedW === totalW);
-      wEl.querySelector('.task-check').textContent = collectedW === totalW ? '✓' : '•';
-
-      const mEl = document.getElementById('task-mini');
-      if (lvl.miniTask) {
-        mEl.style.display = 'flex';
-        const mDone = state.miniTasks.filter(m => m.done).length;
-        const mTot = state.miniTasks.length;
-        document.getElementById('task-mini-text').textContent = `${lvl.miniTask.icon} ${lvl.miniTask.label}: ${mDone} / ${mTot}`;
-        mEl.classList.toggle('done', mDone === mTot);
-        mEl.querySelector('.task-check').textContent = mDone === mTot ? '✓' : '•';
-      } else {
-        mEl.style.display = 'none';
-      }
-
+      const level = LEVELS[state.levelIdx];
       const ready = isLevelReadyToDeposit();
-      const hubEl = document.getElementById('task-hub');
-      hubEl.classList.toggle('done', ready);
-      document.getElementById('task-hub-text').textContent = ready
-        ? 'Şimdi Geri Dönüşüm Noktasına git!'
-        : 'Sonunda Geri Dönüşüm Noktasına bırak';
-      document.getElementById('nudge-banner').classList.toggle('show', ready && state.mode === 'playing');
-
-      // Category breakdown pills
-      const catPills = document.getElementById('cat-pills');
-      catPills.innerHTML = '';
-      for (const k of BIN_ORDER) {
-        if (!lvl.counts[k]) continue;
-        const rem = state.wasteItems.filter(w => w.type === k && !w.collected).length;
-        const chip = document.createElement('span');
-        chip.className = 'cat-chip' + (rem === 0 ? ' zero' : '');
-        chip.innerHTML = `<span class="dot" style="width:7px;height:7px;color:${WASTE_TYPES[k].color};background:${WASTE_TYPES[k].color}"></span>${WASTE_TYPES[k].label}: ${rem === 0 ? '✓' : rem}`;
-        catPills.appendChild(chip);
+      const count = state.wasteItems.filter(w => w.collected).length;
+      const tasks = state.miniTasks.filter(m => m.done).length;
+      $('hud-level-badge').textContent = level.num;
+      $('hud-level-name').textContent = level.name;
+      $('mission').classList.toggle('ready', ready);
+      $('mission').title = ready ? 'Geri dönüşüm merkezine git' : 'Görevler ve harita';
+      $('task-hub').hidden = !ready;
+      $('task-waste').hidden = ready;
+      $('task-waste-text').textContent = count + '/' + state.wasteItems.length;
+      $('task-waste').classList.toggle('done', count === state.wasteItems.length);
+      $('task-mini').hidden = ready || !level.miniTask;
+      if (level.miniTask) {
+        $('task-mini').textContent = level.miniTask.icon + ' ' + tasks + '/' + level.miniTask.count;
+        $('task-mini').classList.toggle('done', tasks === level.miniTask.count);
       }
-
-      document.getElementById('hud-score').textContent = state.score.toLocaleString('tr-TR');
-      const pct = Math.min(100, Math.round(6 + (state.targetEnvProgress / 5) * 94));
-      document.getElementById('hud-eco-pct').textContent = `%${pct}`;
-      document.getElementById('hud-eco-fill').style.width = `${pct}%`;
-
-      document.getElementById('bp-text').textContent = `🎒 Çanta: ${state.backpackItems.length} atık`;
-      const bpDots = document.getElementById('bp-dots');
-      bpDots.innerHTML = '';
-      state.backpackItems.slice(-18).forEach(t => {
-        const d = document.createElement('span');
-        d.className = 'bp-dot';
-        d.style.background = WASTE_TYPES[t].color;
-        bpDots.appendChild(d);
-      });
+      $('hud-score').textContent = state.score.toLocaleString('tr-TR');
+      const pct = Math.min(100, Math.round(6 + state.targetEnvProgress * 18.8));
+      $('hud-eco-pct').textContent = '%' + pct;
+      $('hud-eco-fill').style.width = pct + '%';
     }
 
     // =========================================================================
@@ -3473,7 +2814,7 @@
     // =========================================================================
     function collectWaste(item) {
       item.collected = true;
-      const now = performance.now();
+      const now = elapsed * 1000;
       if (now - state.lastPickupTime < 3400) {
         state.comboCount = Math.min(5, state.comboCount + 1);
       } else {
@@ -3493,7 +2834,7 @@
       audio.pickup(item.type);
       spawnFloatText(item.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)),
         bonus ? `+${pts} ${info.label}! 🔥` : `+${pts} ${info.label}`,
-        info.color
+        '#fff0a8'
       );
       spawnBurst(item.mesh.position.clone().add(new THREE.Vector3(0, 0.4, 0)), info.hex, 7);
 
@@ -3509,6 +2850,7 @@
         scaleEnd: 0.16,
         onDone: () => {
           wasteGroup.remove(item.mesh);
+          disposeMeshes(item.mesh);
           state.backpackItems.push(item.type);
           refreshBackpackVisual();
           updateHUD();
@@ -3518,9 +2860,6 @@
       updateEnvTarget();
       updateHUD();
 
-      if (isLevelReadyToDeposit()) {
-        showToast('Harika! Şimdi Geri Dönüşüm Noktasına ilerle ♻');
-      }
     }
 
     function activateMiniTask(task) {
@@ -3550,6 +2889,7 @@
         sap.userData.growTarget = 1.0;
         permanentDecorGroup.add(sap);
         miniGroup.remove(task.mesh);
+        disposeMeshes(task.mesh);
       } else if (task.type === 'solar') {
         spawnFloatText(task.mesh.position.clone().add(new THREE.Vector3(0, 2.3, 0)), '+50 ☀️ Sensör Aktif!', '#fde047');
         task.mesh.userData.panel.material.color.setHex(0xffffff);
@@ -3569,91 +2909,79 @@
 
       updateEnvTarget();
       updateHUD();
-      if (isLevelReadyToDeposit()) {
-        showToast('Harika! Şimdi Geri Dönüşüm Noktasına ilerle ♻');
-      }
     }
 
     let dropNoticeCooldown = 0;
     function startDropOffSequence() {
       state.mode = 'dropping';
-      state.moveTarget = null;
-      document.getElementById('nudge-banner').classList.remove('show');
-      showToast('Atıklar Sıfır Atık kutularına ayrıştırılıyor! ♻');
-
-      const items = [...state.backpackItems];
+      resetControls();
+      state.route = [];
+      $('hud').classList.add('hidden');
+      showToast('Atıklar ayrıştırılıyor!');
+      const items = state.backpackItems;
       state.backpackItems = [];
       refreshBackpackVisual();
 
+      // The same simulation clock drives every throw and its bonus, even on slow phones.
       items.forEach((type, i) => {
-        setTimeout(() => {
-          const info = WASTE_TYPES[type];
-          const orb = new THREE.Mesh(
-            new THREE.DodecahedronGeometry(0.28, 0),
-            new THREE.MeshStandardMaterial({ color: info.hex, roughness: 0.25, metalness: type === 'metal' ? 0.7 : 0.1 })
-          );
-          const startPos = player.position.clone().add(new THREE.Vector3(0, 1.85, 0));
-          orb.position.copy(startPos);
-          scene.add(orb);
-
-          const binTarget = binWorldTargets[info.binIndex].clone();
-          audio.sortDrop(i);
-          state.flyingArcs.push({
-            mesh: orb,
-            start: startPos,
-            end: binTarget,
-            t: 0,
-            dur: 0.48,
-            height: 3.1 + (i % 3) * 0.45,
-            scaleEnd: 0.4,
-            onDone: () => {
-              scene.remove(orb);
-              binMeshes[info.binIndex].userData.bounce = 1.0;
-              state.score += 5;
-              spawnBurst(binTarget, info.hex, 5);
-              document.getElementById('hud-score').textContent = state.score.toLocaleString('tr-TR');
-            }
-          });
-        }, i * 85);
+        const info = WASTE_TYPES[type];
+        const orb = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(.28),
+          new THREE.MeshStandardMaterial({ color: info.hex, roughness: .25, metalness: type === 'metal' ? .7 : .1 })
+        );
+        const start = player.position.clone().add(new THREE.Vector3(0, 1.85, 0));
+        const end = binWorldTargets[info.binIndex].clone();
+        state.flyingArcs.push({
+          mesh: orb, start, end, t: 0, delay: i * .085, dur: .48,
+          height: 3.1 + (i % 3) * .45, scaleEnd: .4,
+          onStart: () => { scene.add(orb); audio.sortDrop(i); },
+          onDone: () => {
+            scene.remove(orb);
+            disposeMeshes(orb);
+            binMeshes[info.binIndex].userData.bounce = 1;
+            state.score += 5;
+            spawnBurst(end, info.hex, 5);
+          }
+        });
       });
+    }
 
-      // After all items fly into bins, transform forest & show summary!
-      const totalDelay = items.length * 85 + 780;
-      setTimeout(() => {
-        state.score += 100; // Level completion bonus
-        state.targetEnvProgress = state.levelIdx + 1;
-        updateHUD();
-        if (state.levelIdx >= LEVELS.length - 1) {
-          audio.victory();
-          showVictoryScreen();
-        } else {
-          audio.levelUp();
-          showLevelCompleteScreen();
-        }
-      }, totalDelay);
+    function finishDropOff() {
+      state.score += 100;
+      state.targetEnvProgress = state.levelIdx + 1;
+      state.envProgress = state.targetEnvProgress;
+      applyEnvironment(state.envProgress);
+      $('level-toast').classList.remove('show');
+      if (state.levelIdx === LEVELS.length - 1) {
+        saveCheckpoint(null);
+        audio.victory();
+        showVictoryScreen();
+      } else {
+        saveCheckpoint({ level: state.levelIdx + 1, score: state.score });
+        audio.levelUp();
+        showLevelCompleteScreen();
+      }
     }
 
     function showLevelCompleteScreen() {
       state.mode = 'levelComplete';
       const lvl = LEVELS[state.levelIdx];
-      document.getElementById('lv-badge').textContent = `LEVEL ${lvl.num} TAMAMLANDI`;
+      document.getElementById('lv-badge').textContent = `${lvl.num}. Bölüm tamamlandı`;
       document.getElementById('lv-title').textContent = lvl.doneTitle;
       const earned = state.score - state.levelScoreStart;
       document.getElementById('lv-stats').innerHTML = `
-        <div class="stat-tile"><div class="num">+${earned}</div><div class="lbl">Bu Level Puanı</div></div>
+        <div class="stat-tile"><div class="num">+${earned}</div><div class="lbl">Bölüm puanı</div></div>
         <div class="stat-tile"><div class="num">${state.totalRecycled}</div><div class="lbl">Toplam Atık</div></div>
         <div class="stat-tile"><div class="num">${state.totalWaterL.toLocaleString('tr-TR')} L</div><div class="lbl">Korunan Su</div></div>
         <div class="stat-tile"><div class="num">${state.totalCO2.toFixed(1)} kg</div><div class="lbl">Önlenen CO₂</div></div>
       `;
       document.getElementById('lv-fact').innerHTML = lvl.fact;
       document.getElementById('lv-next-preview').textContent = lvl.nextPreview;
-      document.getElementById('level-overlay').classList.remove('hidden');
+      $('level-overlay').showModal();
     }
 
     function showVictoryScreen() {
       state.mode = 'victory';
-      minimapWrap.classList.add('hidden');
-      joyZone.classList.add('hidden');
       resetJoystick();
       document.getElementById('vic-stats').innerHTML = `
         <div class="stat-tile"><div class="num">${state.score.toLocaleString('tr-TR')}</div><div class="lbl">Final Puanı</div></div>
@@ -3661,86 +2989,132 @@
         <div class="stat-tile"><div class="num">${state.totalWaterL.toLocaleString('tr-TR')} L</div><div class="lbl">Tasarruf Edilen Su</div></div>
         <div class="stat-tile"><div class="num">${Math.max(1, Math.round(state.totalTrees))} 🌳</div><div class="lbl">Korunan Ağaç</div></div>
       `;
-      document.getElementById('victory-overlay').classList.remove('hidden');
+      $('victory-overlay').showModal();
     }
 
     // =========================================================================
     // 15. MOUSE & KEYBOARD CONTROLS (Click/Hold to Steer + Zoom + Hover Tooltip)
     // =========================================================================
+    const canvas = renderer.domElement;
     const raycaster = new THREE.Raycaster();
-    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const hoverTip = document.getElementById('hover-tip');
+    const hoverTip = $('hover-tip');
+    const joyZone = $('joystick-zone');
+    const joyKnob = $('joystick-knob');
+    const pointers = new Map();
+    let joyPointerId = null, pinchDistance = 0, lastDrag = 0;
+    const paused = () => document.querySelector('dialog[open]') !== null;
+    const canControl = () => state.mode === 'playing' && !paused();
 
-    function updatePointerTarget(clientX, clientY, updateMove = false) {
-      state.pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
-      state.pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(state.pointerNDC, camera);
-
-      // Hover label check
-      if (state.mode === 'playing') {
-        const hitObjs = [
-          ...state.wasteItems.filter(w => !w.collected).map(w => w.mesh),
-          ...state.miniTasks.filter(m => !m.done).map(m => m.mesh)
-        ];
-        const hits = raycaster.intersectObjects(hitObjs, true);
-        if (hits.length > 0) {
-          let obj = hits[0].object;
-          while (obj && !obj.userData.label && !obj.userData.miniLabel) obj = obj.parent;
-          if (obj) {
-            hoverTip.style.display = 'block';
-            hoverTip.style.left = `${clientX}px`;
-            hoverTip.style.top = `${clientY}px`;
-            hoverTip.textContent = obj.userData.label ? `♻ ${obj.userData.label}` : `✨ ${obj.userData.miniLabel}`;
-          }
-        } else {
-          hoverTip.style.display = 'none';
-        }
-      } else {
-        hoverTip.style.display = 'none';
+    function goTo(point) {
+      const route = planner.findPath(player.position, point);
+      if (!route.length) {
+        showToast('Yol kapalı. Yakın bir nokta seç.');
+        return;
       }
-
-      if (updateMove && state.mode === 'playing') {
-        const pt = new THREE.Vector3();
-        if (raycaster.ray.intersectPlane(groundPlane, pt)) {
-          const r = Math.hypot(pt.x, pt.z);
-          if (r > WORLD_RADIUS - 1.2) {
-            pt.x *= (WORLD_RADIUS - 1.2) / r;
-            pt.z *= (WORLD_RADIUS - 1.2) / r;
-          }
-          state.moveTarget = new THREE.Vector2(pt.x, pt.z);
-          targetRing.position.set(pt.x, walkableHeight(pt.x, pt.z) + 0.08, pt.z);
-          targetRing.material.opacity = 0.85;
-          targetRing.scale.setScalar(1.0);
-        }
-      }
+      state.route = route;
+      const goal = route[route.length - 1];
+      targetRing.position.set(goal.x, walkableHeight(goal.x, goal.z) + .1, goal.z);
+      targetRing.material.opacity = .9;
+      targetRing.scale.setScalar(1);
     }
 
-    renderer.domElement.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
-      audio.unlock();
-      state.isPointerDown = true;
-      updatePointerTarget(e.clientX, e.clientY, true);
+    function updatePointerTarget(e, move) {
+      if (!canControl()) return;
+      state.pointerNDC.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+      raycaster.setFromCamera(state.pointerNDC, camera);
+      const hits = raycaster.intersectObjects([wasteGroup, miniGroup], true);
+      let obj = hits[0]?.object;
+      while (obj && !obj.userData.label && !obj.userData.miniLabel) obj = obj.parent;
+      hoverTip.style.display = 'none';
+      if (obj && !move && e.pointerType === 'mouse') {
+        hoverTip.style.display = 'block';
+        hoverTip.style.left = Math.max(75, Math.min(innerWidth - 75, e.clientX)) + 'px';
+        hoverTip.style.top = e.clientY + 'px';
+        hoverTip.textContent = obj.userData.label || obj.userData.miniLabel;
+      }
+      if (!move) return;
+      if (obj) return goTo(obj.position);
+      if (raycaster.intersectObject(hubGroup).some(hit => hit.object !== beacon)) return goTo(hubTarget());
+      // Intersect the actual sloping ground instead of projecting onto sea level.
+      const pt = raycaster.intersectObject(terrain)[0]?.point;
+      if (!pt) return;
+      const scale = Math.min(1, (WORLD_RADIUS - 1.2) / Math.hypot(pt.x, pt.z));
+      goTo({ x: pt.x * scale, z: pt.z * scale });
+    }
+
+    function setZoom(value) {
+      camZoom = Math.max(.69, Math.min(1.38, value));
+    }
+
+    function pointerDistance() {
+      const [a, b] = pointers.values();
+      return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || !canControl() || state.joyActive || pointers.size >= 2) return;
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, e);
+      if (pointers.size === 2) pinchDistance = pointerDistance();
+      else if (e.pointerType === 'mouse') updatePointerTarget(e, true);
     });
-    window.addEventListener('pointermove', (e) => {
-      updatePointerTarget(e.clientX, e.clientY, state.isPointerDown);
+    canvas.addEventListener('pointermove', e => {
+      if (!pointers.has(e.pointerId)) {
+        if (e.pointerType === 'mouse' && pointers.size === 0) updatePointerTarget(e, false);
+        return;
+      }
+      pointers.set(e.pointerId, e);
+      if (pointers.size === 2) {
+        const d = pointerDistance();
+        setZoom(camZoom * pinchDistance / d);
+        pinchDistance = d;
+      } else if (!pinchDistance && e.pointerType === 'mouse' && performance.now() - lastDrag > 95) {
+        lastDrag = performance.now();
+        updatePointerTarget(e, true);
+      }
     });
-    window.addEventListener('pointerup', () => {
-      state.isPointerDown = false;
-    });
-    renderer.domElement.addEventListener('wheel', (e) => {
-      camZoom = Math.max(0.72, Math.min(1.42, camZoom + e.deltaY * 0.0007));
+    function releasePointer(e) {
+      if (!pointers.delete(e.pointerId)) return;
+      if (!pinchDistance && e.type === 'pointerup' && e.pointerType !== 'mouse') updatePointerTarget(e, true);
+      if (!pointers.size) pinchDistance = 0;
+    }
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => canvas.addEventListener(name, releasePointer));
+    canvas.addEventListener('pointerleave', () => hoverTip.style.display = 'none');
+    canvas.addEventListener('wheel', e => {
+      if (canControl() && !e.ctrlKey) setZoom(camZoom + e.deltaY * .0007);
     }, { passive: true });
 
-    window.addEventListener('keydown', (e) => { state.keys[e.code] = true; });
-    window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
+    function resetControls() {
+      resetJoystick();
+      state.keys = {};
+      pointers.clear();
+      pinchDistance = 0;
+      hoverTip.style.display = 'none';
+    }
 
-    // Mobile Virtual Joystick Controller (Bottom-Right)
-    const joyZone = document.getElementById('joystick-zone');
-    const joyKnob = document.getElementById('joystick-knob');
-    const minimapWrap = document.getElementById('minimap-wrap');
-    const minimapCanvas = document.getElementById('minimap');
-    const minimapCtx = minimapCanvas.getContext('2d');
-    let joyPointerId = null;
+    function openPanel(id) {
+      resetControls();
+      $('level-toast').classList.remove('show');
+      $(id).showModal();
+    }
+
+    window.addEventListener('keydown', e => {
+      if (!canControl() || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (['Escape', 'KeyP', 'KeyM'].includes(e.code)) {
+        e.preventDefault();
+        if (!e.repeat) e.code === 'KeyM' ? openMap() : pauseGame();
+      } else if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+        state.keys[e.code] = true;
+      }
+    });
+    window.addEventListener('keyup', e => { state.keys[e.code] = false; });
+    window.addEventListener('blur', resetControls);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      resetControls();
+      if (canControl()) pauseGame();
+    });
 
     function updateJoystickFromEvent(e) {
       const rect = joyZone.getBoundingClientRect();
@@ -3762,7 +3136,7 @@
       if (mag > dead) {
         state.joyX = nx;
         state.joyY = ny;
-        state.moveTarget = null;
+        state.route = [];
       } else {
         state.joyX = 0;
         state.joyY = 0;
@@ -3776,6 +3150,7 @@
       joyKnob.style.transform = 'translate(0px, 0px)';
     }
     joyZone.addEventListener('pointerdown', (e) => {
+      if (!canControl() || state.joyActive || pointers.size) return;
       e.stopPropagation();
       e.preventDefault();
       audio.unlock();
@@ -3800,16 +3175,19 @@
       if (e.pointerId !== joyPointerId) return;
       resetJoystick();
     });
+    joyZone.addEventListener('lostpointercapture', e => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
     // Auto-reveal joystick if user uses touch anywhere on a hybrid laptop/tablet
     window.addEventListener('touchstart', () => {
       document.body.classList.add('has-touch');
     }, { passive: true, once: true });
 
     // Minimap Renderer (Bottom-Left: river, bridges, hub, task dots, player arrow)
-    function drawMinimap() {
-      if (state.mode !== 'playing' && state.mode !== 'dropping') return;
-      const W = minimapCanvas.width;
-      const H = minimapCanvas.height;
+    function drawMinimap(map = $('minimap')) {
+      const minimapCtx = map.getContext('2d');
+      const W = 360, H = W;
+      minimapCtx.setTransform(map.width / W, 0, 0, map.height / H, 0, 0);
       const cx = W / 2, cy = H / 2;
       const scale = (W * 0.46) / WORLD_RADIUS;
       const toX = (wx) => cx + wx * scale;
@@ -3821,11 +3199,14 @@
       minimapCtx.arc(cx, cy, W * 0.48, 0, Math.PI * 2);
       minimapCtx.clip();
 
-      // Island background tinted smoothly by current terrain color
-      minimapCtx.fillStyle = '#' + terrainMat.color.getHexString();
-      minimapCtx.globalAlpha = 0.88;
+      minimapCtx.fillStyle = '#d5eab4';
       minimapCtx.fillRect(0, 0, W, H);
-      minimapCtx.globalAlpha = 1.0;
+      for (const c of colliders) {
+        minimapCtx.beginPath();
+        minimapCtx.arc(toX(c.x), toY(c.z), c.r * scale, 0, Math.PI * 2);
+        minimapCtx.fillStyle = '#91b779';
+        minimapCtx.fill();
+      }
 
       // Subtle compass grid ring
       minimapCtx.strokeStyle = 'rgba(255,255,255,0.12)';
@@ -3846,7 +3227,7 @@
         minimapCtx.lineTo(toX(x), toY(z));
       }
       minimapCtx.closePath();
-      minimapCtx.fillStyle = state.envProgress < 0.7 ? '#4f463d' : ('#' + waterMat.color.getHexString());
+      minimapCtx.fillStyle = state.envProgress < .7 ? '#98714d' : '#58bdda';
       minimapCtx.fill();
       minimapCtx.strokeStyle = 'rgba(255,255,255,0.22)';
       minimapCtx.lineWidth = 1.5;
@@ -3892,7 +3273,7 @@
         if (w.collected) return;
         const wx = toX(w.x), wy = toY(w.z);
         minimapCtx.beginPath();
-        minimapCtx.arc(wx, wy, 4.6, 0, Math.PI * 2);
+        minimapCtx.arc(wx, wy, 6.7, 0, Math.PI * 2);
         minimapCtx.fillStyle = WASTE_TYPES[w.type].color;
         minimapCtx.fill();
         minimapCtx.strokeStyle = 'rgba(0,0,0,0.65)';
@@ -3904,7 +3285,7 @@
       state.miniTasks.forEach((m) => {
         if (m.done) return;
         const mx = toX(m.x), my = toY(m.z);
-        const s = 7 + Math.sin(elapsed * 5.0) * 1.4;
+        const s = 13 + Math.sin(elapsed * 5.0) * 1.4;
         minimapCtx.save();
         minimapCtx.translate(mx, my);
         minimapCtx.rotate(Math.PI / 4);
@@ -3916,11 +3297,24 @@
         minimapCtx.restore();
       });
 
+      if (state.route.length) {
+        minimapCtx.save();
+        minimapCtx.beginPath();
+        minimapCtx.moveTo(toX(player.position.x), toY(player.position.z));
+        state.route.forEach(p => minimapCtx.lineTo(toX(p.x), toY(p.z)));
+        minimapCtx.lineWidth = 5;
+        minimapCtx.setLineDash([7, 5]);
+        minimapCtx.strokeStyle = '#083f36';
+        minimapCtx.stroke();
+        minimapCtx.restore();
+      }
+
       // Player Directional Triangle
       const px = toX(player.position.x), py = toY(player.position.z);
       minimapCtx.save();
       minimapCtx.translate(px, py);
       minimapCtx.rotate(-player.rotation.y + Math.PI);
+      minimapCtx.scale(1.6, 1.6);
       minimapCtx.beginPath();
       minimapCtx.moveTo(0, -10);
       minimapCtx.lineTo(7, 7);
@@ -3937,55 +3331,163 @@
       minimapCtx.restore();
     }
 
-    // UI Button Listeners
-    document.getElementById('btn-start').addEventListener('click', () => {
+    // The local checkpoint holds only the next level and earned score.
+    // Reconstruct aggregate impact from completed levels instead of storing mutable scene data.
+    const saveKey = 'ekovadi:checkpoint:1';
+    function readCheckpoint() {
+      try {
+        const value = JSON.parse(localStorage.getItem(saveKey));
+        if (value && Number.isInteger(value.level) && value.level > 0 && value.level < LEVELS.length
+            && Number.isSafeInteger(value.score) && value.score > 0 && value.score < 10000) return value;
+      } catch { /* Storage is optional, including on file://. */ }
+      return null;
+    }
+
+    function saveCheckpoint(value) {
+      try {
+        if (value) localStorage.setItem(saveKey, JSON.stringify(value));
+        else localStorage.removeItem(saveKey);
+      } catch { /* The game is playable without persistent storage. */ }
+    }
+
+    function startGame(checkpoint) {
+      const level = checkpoint?.level || 0;
+      state.score = checkpoint?.score || 0;
+      state.totalRecycled = state.totalWaterL = state.totalCO2 = state.totalTrees = 0;
+      for (const completed of LEVELS.slice(0, level)) {
+        for (const [type, count] of Object.entries(completed.counts)) {
+          state.totalRecycled += count;
+          state.totalWaterL += count * WASTE_TYPES[type].waterL;
+          state.totalCO2 += count * WASTE_TYPES[type].co2Kg;
+          state.totalTrees += count * WASTE_TYPES[type].treeShare;
+        }
+      }
+      camZoom = 1;
+      state.envProgress = level;
+      $('start-overlay').classList.add('hidden');
+      beginLevel(level);
+    }
+
+    function beginLevel(level) {
+      state.mode = 'playing';
+      $('hud').classList.remove('hidden');
+      loadLevel(level);
+    }
+
+    function pauseGame() {
+      $('pause-level').textContent = (state.levelIdx + 1) + '. bölüm · ' + LEVELS[state.levelIdx].name;
+      openPanel('pause-overlay');
+    }
+
+    function hubTarget() {
+      return { x: HUB_POS.x, z: HUB_POS.y + 1 };
+    }
+    function objectives() {
+      const targets = state.wasteItems.filter(w => !w.collected).concat(state.miniTasks.filter(m => !m.done));
+      return targets.length ? targets : [hubTarget()];
+    }
+    function nearest(origin, targets) {
+      const dist = p => Math.hypot(origin.x - p.x, origin.z - p.z);
+      return targets.reduce((a, b) => dist(a) <= dist(b) ? a : b);
+    }
+    function chip(type, label) {
+      const el = document.createElement('span');
+      el.className = 'chip';
+      el.style.setProperty('--color', WASTE_TYPES[type].color);
+      el.textContent = WASTE_TYPES[type].label + ' ' + label;
+      return el;
+    }
+    function openMap() {
+      if (!canControl()) return;
+      const lvl = LEVELS[state.levelIdx];
+      $('map-level').textContent = 'Bölüm ' + lvl.num + ' / ' + LEVELS.length;
+      $('map-title').textContent = lvl.name;
+      const remaining = state.miniTasks.filter(m => !m.done).length;
+      const ready = isLevelReadyToDeposit();
+      $('map-goal').textContent = ready ? 'Atıkları yeşil merkeze götür.'
+        : remaining ? '◆ ' + lvl.miniTask.label + ' · Kalan ' + remaining : 'Kalan atıklar';
+      $('btn-nearest').querySelector('span').textContent = ready ? 'Merkeze git' : 'En yakın hedefe git';
+      $('cat-pills').replaceChildren();
+      for (const type of Object.keys(lvl.counts)) {
+        const count = state.wasteItems.filter(w => !w.collected && w.type === type).length;
+        $('cat-pills').appendChild(chip(type, count || '✓'));
+      }
+      drawMinimap($('big-map'));
+      openPanel('map-overlay');
+    }
+
+    $('big-map').addEventListener('click', e => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const scale = WORLD_RADIUS / (.46 * rect.width);
+      const point = {
+        x: (e.clientX - rect.left - rect.width / 2) * scale,
+        z: (e.clientY - rect.top - rect.height / 2) * scale
+      };
+      if (Math.hypot(point.x, point.z) > WORLD_RADIUS) return;
+      const target = nearest(point, [...objectives(), hubTarget()]);
+      $('map-overlay').close();
+      goTo(Math.hypot(point.x - target.x, point.z - target.z) < 2.25 ? target : point);
+    });
+    $('btn-nearest').addEventListener('click', () => {
+      $('map-overlay').close();
+      goTo(nearest(player.position, objectives()));
+    });
+    $('minimap-wrap').addEventListener('click', openMap);
+    $('mission').addEventListener('click', () => {
+      if (isLevelReadyToDeposit()) goTo(hubTarget());
+      else openMap();
+    });
+
+    for (const type of BIN_ORDER) $('legend').appendChild(chip(type, '+' + WASTE_TYPES[type].points));
+    for (const id of ['btn-guide', 'btn-help', 'btn-instructions']) {
+      $(id).addEventListener('click', () => openPanel('help-overlay'));
+    }
+    $('btn-pause').addEventListener('click', pauseGame);
+    $('btn-restart').addEventListener('click', () => openPanel('confirm-overlay'));
+    $('btn-confirm').addEventListener('click', () => {
+      $('confirm-overlay').close();
+      $('pause-overlay').close();
+      saveCheckpoint(null);
+      startGame(null);
+    });
+    const checkpoint = readCheckpoint();
+    if (checkpoint) $('btn-start').querySelector('span').textContent = 'Devam et · ' + (checkpoint.level + 1) + '. bölüm';
+    $('btn-start').addEventListener('click', () => {
       audio.unlock();
-      document.getElementById('start-overlay').classList.add('hidden');
-      document.getElementById('hud').classList.remove('hidden');
-      minimapWrap.classList.remove('hidden');
-      joyZone.classList.remove('hidden');
-      state.mode = 'playing';
-      loadLevel(0);
+      startGame(checkpoint);
+      animate();
+    }, { once: true });
+    for (const id of ['level-overlay', 'victory-overlay']) {
+      $(id).addEventListener('cancel', e => e.preventDefault());
+    }
+    $('btn-next-level').addEventListener('click', () => {
+      $('level-overlay').close();
+      beginLevel(state.levelIdx + 1);
     });
-
-    document.getElementById('btn-next-level').addEventListener('click', () => {
-      document.getElementById('level-overlay').classList.add('hidden');
-      state.mode = 'playing';
-      loadLevel(state.levelIdx + 1);
+    $('btn-replay').addEventListener('click', () => {
+      $('victory-overlay').close();
+      startGame(null);
     });
-
-    document.getElementById('btn-replay').addEventListener('click', () => {
-      document.getElementById('victory-overlay').classList.add('hidden');
-      minimapWrap.classList.remove('hidden');
-      joyZone.classList.remove('hidden');
-      clearGroup(permanentDecorGroup);
-      state.score = 0;
-      state.totalRecycled = 0;
-      state.totalWaterL = 0;
-      state.totalCO2 = 0;
-      state.totalTrees = 0;
-      state.envProgress = 0;
-      state.targetEnvProgress = 0;
-      state.mode = 'playing';
-      loadLevel(0);
-    });
-
-    document.getElementById('btn-audio').addEventListener('click', (e) => {
-      const m = audio.toggleMute();
-      e.target.textContent = m ? '🔇' : '🔊';
-    });
-
-    document.getElementById('btn-help').addEventListener('click', () => {
-      document.getElementById('help-overlay').classList.remove('hidden');
-    });
-    document.getElementById('btn-close-help').addEventListener('click', () => {
-      document.getElementById('help-overlay').classList.add('hidden');
-    });
+    const audioButtons = document.querySelectorAll('.audio-btn');
+    audioButtons.forEach(btn => btn.addEventListener('click', () => {
+      const muted = audio.toggleMute();
+      if (!muted) audio.unlock();
+      audioButtons.forEach(button => {
+        button.setAttribute('aria-label', muted ? 'Sesi aç' : 'Sesi kapat');
+        button.querySelector('use').setAttribute('href', muted ? '#mute' : '#sound');
+        const text = button.querySelector('span');
+        if (text) text.textContent = muted ? 'Ses kapalı' : 'Ses açık';
+      });
+    }));
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      if (state.mode !== 'start') {
+        followPlayer(1);
+        renderer.render(scene, camera);
+      }
     });
 
     // =========================================================================
@@ -4028,18 +3530,31 @@
 
       const fScale = lerpNum(A.foliageScale, B.foliageScale, t);
       lerpColor(A.foliageColor, B.foliageColor, t, foliageMat.color);
-      trees.forEach(tr => tr.userData.canopy.scale.setScalar(fScale));
+      function grow(obj, size) {
+        obj.visible = size > .01;
+        if (obj.visible) obj.scale.setScalar(size);
+      }
+      waterMesh.visible = waterMat.opacity > .01;
+      grassMat.color.copy(terrainMat.color).multiplyScalar(1.35);
+      trees.forEach((tr, i) => {
+        // Leave some branches bare at first. Reveal the player under foreground trees.
+        const size = i % 3 ? fScale : Math.min(fScale, progress * .45);
+        const dx = Math.abs(tr.position.x - player.position.x);
+        const dz = tr.position.z - player.position.z;
+        tr.visible = !(dx < 1.25 * size + .48 && dz > .2 && dz < 4.7 * tr.scale.x);
+        grow(tr.userData.canopy, size);
+      });
 
       const bScale = lerpNum(A.bushScale, B.bushScale, t);
-      bushes.forEach(b => b.scale.setScalar(bScale));
+      bushes.forEach(b => grow(b, bScale));
 
       const flScale = lerpNum(A.flowerScale, B.flowerScale, t);
-      flowers.forEach(fl => fl.scale.setScalar(flScale));
+      flowers.forEach(fl => grow(fl, flScale));
 
       const liScale = lerpNum(A.lilyVis, B.lilyVis, t);
       lilies.forEach(li => {
         li.position.y = waterMesh.position.y + 0.05;
-        li.scale.setScalar(Math.max(0.001, liScale));
+        grow(li, liScale);
       });
 
       lerpColor(A.cloudColor, B.cloudColor, t, cloudMat.color);
@@ -4051,75 +3566,45 @@
       renderer.toneMappingExposure = lerpNum(A.exposure, B.exposure, t);
 
       const birdS = lerpNum(A.birdVis, B.birdVis, t);
-      birds.forEach(b => b.scale.setScalar(Math.max(0.001, birdS)));
+      dustPoints.visible = dustMat.opacity > .01;
+      birds.forEach(b => grow(b, birdS));
       const bfS = lerpNum(A.butterflyVis, B.butterflyVis, t);
-      butterflies.forEach(bf => bf.scale.setScalar(Math.max(0.001, bfS)));
+      butterflies.forEach(bf => grow(bf, bfS));
     }
 
     // =========================================================================
-    // 17. EDGE DIRECTION INDICATOR (Never lose the last item or Recycling Hub!)
+    // 17. KEEP THE PLAYER ABOVE THE CONTROLS IN PORTRAIT AND LANDSCAPE
     // =========================================================================
-    const edgeInd = document.getElementById('edge-indicator');
-    function updateEdgeIndicator() {
-      if (state.mode !== 'playing') { edgeInd.style.display = 'none'; guideArrow.material.opacity = 0.0; return; }
-      let targetPos = null, label = '', color = '#2fd18a';
+    const cameraGoal = new THREE.Vector3();
+    function followPlayer(amount) {
+      const p = player.position;
+      const portrait = camera.aspect < 1;
+      // Give narrow phones a wider field while keeping the avatar easy to see.
+      const zoom = camZoom * Math.min(1.38, Math.max(1.04, .92 + .2 / camera.aspect));
+      const height = (portrait ? 14 : 12.5) * zoom;
+      const distance = (portrait ? 12 : 14) * zoom;
+      cameraGoal.set(p.x, p.y + height, p.z + distance);
+      camera.position.lerp(cameraGoal, amount);
+      camera.lookAt(p.x, p.y + 1, p.z - 1.65 * zoom);
+    }
 
-      if (isLevelReadyToDeposit()) {
-        targetPos = new THREE.Vector3(HUB_POS.x, 1.5, HUB_POS.y);
-        label = '♻ Geri Dönüşüm';
-      } else {
-        const rem = state.wasteItems.filter(w => !w.collected);
-        const remMini = state.miniTasks.filter(m => !m.done);
-        if (rem.length > 0 && rem.length <= 4) {
-          let best = rem[0], bd = Infinity;
-          rem.forEach(w => {
-            const d = Math.hypot(w.x - player.position.x, w.z - player.position.z);
-            if (d < bd) { bd = d; best = w; }
-          });
-          targetPos = best.mesh.position.clone();
-          label = `${WASTE_TYPES[best.type].label}`;
-          color = WASTE_TYPES[best.type].color;
-        } else if (rem.length === 0 && remMini.length > 0) {
-          let best = remMini[0], bd = Infinity;
-          remMini.forEach(m => {
-            const d = Math.hypot(m.x - player.position.x, m.z - player.position.z);
-            if (d < bd) { bd = d; best = m; }
-          });
-          targetPos = best.mesh.position.clone();
-          label = LEVELS[state.levelIdx].miniTask.label;
-          color = '#38bdf8';
-        }
+    function updateGuide() {
+      const next = state.route[0];
+      let target = next;
+      if (!target && state.mode === 'playing') {
+        if (isLevelReadyToDeposit()) target = hubTarget();
+        else if (state.wasteItems.length - state.backpackItems.length <= 4) target = nearest(player.position, objectives());
       }
-
-      if (!targetPos) { edgeInd.style.display = 'none'; guideArrow.material.opacity = 0.0; return; }
-
-      // Guide ring arrow around character pointing toward objective
-      const dx = targetPos.x - player.position.x;
-      const dz = targetPos.z - player.position.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist > 3.2) {
-        const ang = Math.atan2(dx, dz);
-        guideArrow.position.set(player.position.x + Math.sin(ang) * 1.35, player.position.y + 0.35, player.position.z + Math.cos(ang) * 1.35);
-        guideArrow.rotation.y = ang;
-        guideArrow.material.color.set(color);
-        guideArrow.material.opacity = 0.85;
-      } else {
-        guideArrow.material.opacity = 0.0;
-      }
-
-      const proj = targetPos.clone().project(camera);
-      const offscreen = proj.x < -0.92 || proj.x > 0.92 || proj.y < -0.88 || proj.y > 0.88 || proj.z > 1;
-      if (offscreen) {
-        const sx = Math.max(82, Math.min(window.innerWidth - 82, (proj.x * 0.5 + 0.5) * window.innerWidth));
-        const sy = Math.max(76, Math.min(window.innerHeight - 76, (-proj.y * 0.5 + 0.5) * window.innerHeight));
-        edgeInd.style.display = 'inline-flex';
-        edgeInd.style.left = `${sx}px`;
-        edgeInd.style.top = `${sy}px`;
-        edgeInd.style.borderColor = color;
-        edgeInd.textContent = `→ ${label}`;
-      } else {
-        edgeInd.style.display = 'none';
-      }
+      guideArrow.visible = false;
+      if (!target) return;
+      const dx = target.x - player.position.x, dz = target.z - player.position.z;
+      if (Math.hypot(dx, dz) < 1.7) return;
+      const ang = Math.atan2(dx, dz);
+      guideArrow.position.set(player.position.x + Math.sin(ang) * 1.4, player.position.y + .46, player.position.z + Math.cos(ang) * 1.4);
+      guideArrow.rotation.y = ang;
+      guideArrow.material.color.setHex(next ? 0xffe256 : 0x4afcb6);
+      guideArrow.material.opacity = .96;
+      guideArrow.visible = true;
     }
 
     // =========================================================================
@@ -4129,9 +3614,11 @@
     let elapsed = 0;
     let riverHintCooldown = 0;
 
+    let lastMapDraw = -1;
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, clock.getDelta());
+      if (paused() || document.hidden) return;
       elapsed += dt;
       dropNoticeCooldown = Math.max(0, dropNoticeCooldown - dt);
       riverHintCooldown = Math.max(0, riverHintCooldown - dt);
@@ -4244,6 +3731,8 @@
       // Update flying parabolic arcs (pickup & recycling sort!)
       for (let i = state.flyingArcs.length - 1; i >= 0; i--) {
         const a = state.flyingArcs[i];
+        if (a.delay > 0) { a.delay -= dt; continue; }
+        if (a.t === 0 && a.onStart) a.onStart();
         a.t += dt / a.dur;
         const u = Math.min(1, a.t);
         const end = a.targetPlayer ? player.position.clone().add(new THREE.Vector3(0, 1.45, 0)) : a.end;
@@ -4257,6 +3746,8 @@
           state.flyingArcs.splice(i, 1);
         }
       }
+
+      if (state.mode === 'dropping' && !state.flyingArcs.length) finishDropOff();
 
       // Particle bursts
       for (let i = state.bursts.length - 1; i >= 0; i--) {
@@ -4289,22 +3780,24 @@
           vx = state.joyX / jlen;
           vz = state.joyY / jlen;
           speedScale = Math.max(0.35, Math.min(1, jlen));
-          state.moveTarget = null;
+          state.route = [];
           moving = true;
         } else if (vx !== 0 || vz !== 0) {
           const len = Math.hypot(vx, vz);
           vx /= len; vz /= len;
-          state.moveTarget = null;
+          state.route = [];
           moving = true;
-        } else if (state.moveTarget) {
-          const dx = state.moveTarget.x - player.position.x;
-          const dz = state.moveTarget.y - player.position.z;
+        } else if (state.route.length) {
+          const waypoint = state.route[0];
+          const dx = waypoint.x - player.position.x;
+          const dz = waypoint.z - player.position.z;
           const dist = Math.hypot(dx, dz);
-          if (dist > 0.28) {
+          if (dist > .035) {
             vx = dx / dist; vz = dz / dist;
+            speedScale = Math.min(1, dist / (7.6 * dt));
             moving = true;
           } else {
-            state.moveTarget = null;
+            state.route.shift();
           }
         }
 
@@ -4320,7 +3813,7 @@
           nx = riverRes.x;
           nz = riverRes.z;
           if (riverRes.blocked && riverHintCooldown <= 0 && !isOnBridge(prevX, prevZ)) {
-            spawnFloatText(player.position.clone().add(new THREE.Vector3(0, 2.5, 0)), 'Karşıya geçmek için köprüyü kullan! 🌉', '#7dd3fc');
+            showToast('Karşıya geçmek için köprüyü kullan.');
             riverHintCooldown = 3.2;
           }
 
@@ -4385,7 +3878,7 @@
             const msg = remW > 0
               ? `Kalan ${remW} atığı topla, bitince buraya bırak!`
               : `Kalan ${remM} ek görevi tamamla!`;
-            spawnFloatText(new THREE.Vector3(HUB_POS.x, 3.0, HUB_POS.y), msg, '#fde047');
+            showToast(msg);
             dropNoticeCooldown = 3.2;
           }
         }
@@ -4415,43 +3908,26 @@
         targetRing.scale.setScalar(1 + (1 - targetRing.material.opacity) * 0.35);
       }
 
-      // Camera Choreography (Isometric 3/4 angled so sky & blue-sky evolution shine!)
-      if (state.mode === 'start') {
-        const a = elapsed * 0.12;
-        camera.position.set(Math.sin(a) * 33, 12.2, Math.cos(a) * 33);
-        camera.lookAt(0, 3.0, -3.5);
-      } else if (state.mode === 'victory') {
-        const a = elapsed * 0.16;
-        camera.position.lerp(new THREE.Vector3(Math.sin(a) * 35, 11.2, Math.cos(a) * 35), dt * 1.8);
-        camera.lookAt(0, 3.8, -3.0);
-      } else {
-        const dist = 23.5 * camZoom;
-        const height = 11.4 * camZoom;
-        const desiredPos = new THREE.Vector3(player.position.x + 1.4, player.position.y + height, player.position.z + dist);
-        camera.position.lerp(desiredPos, Math.min(1, dt * 4.5));
-        // Look slightly ahead/up toward horizon so the transforming sky & clouds are richly framed!
-        camera.lookAt(player.position.x * 0.85, player.position.y + 3.2, player.position.z - 8.2);
+      followPlayer(Math.min(1, dt * 8));
+      updateGuide();
+      if (elapsed - lastMapDraw > .06) {
+        drawMinimap();
+        lastMapDraw = elapsed;
       }
-
-      updateEdgeIndicator();
-      drawMinimap();
       renderer.render(scene, camera);
     }
 
-    // Boot!
-    buildLevelWorld(0);
-    player.position.set(currentMap.spawn[0], walkableHeight(currentMap.spawn[0], currentMap.spawn[1]), currentMap.spawn[1]);
-    applyEnvironment(0);
-    document.getElementById('loading-msg').classList.add('hidden');
-    animate();
-  </script>
-  <script>
-    setTimeout(function() {
-      var el = document.getElementById('loading-msg');
-      if (el && !el.classList.contains('hidden')) {
-        el.innerHTML = '⚠️ Three.js yüklenemedi. Lütfen internet bağlantınızı kontrol edip sayfayı yenileyin.';
-      }
-    }, 8000);
+    clearTimeout(loadingTimer);
+    $('loading-msg').hidden = true;
+    $('btn-start').disabled = false;
+
+    // Standalone builds have no external scripts and never need a service worker.
+    if (location.protocol !== 'file:' && isSecureContext && 'serviceWorker' in navigator &&
+        document.querySelector('script[src="vendor/three.min.js"]')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        console.warn('Çevrimdışı önbellek kurulamadı. Yerel HTML sürümü kullanılabilir.');
+      });
+    }
   </script>
 </body>
 </html>
