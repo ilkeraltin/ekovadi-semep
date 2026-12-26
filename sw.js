@@ -2,7 +2,7 @@
 
 // Bump this identifier whenever any file in ASSETS changes. Deploy those files
 // together, then sw.js, so every install receives a complete release.
-const RELEASE = '1.6.0-1';
+const RELEASE = '1.7.0-1';
 const SCOPE = self.registration.scope;
 const CACHE_PREFIX = `ekovadi:${encodeURIComponent(SCOPE)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE}`;
@@ -18,6 +18,7 @@ const ASSETS = [
   'assets/earth.webp',
   'assets/vadi.mp3',
   'assets/feedback.mp3',
+  'assets/nature.js',
   'assets/tak.webp',
   'assets/unesco.png',
   'assets/valley.webp',

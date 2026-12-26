@@ -257,10 +257,11 @@
 
   <script src="vendor/three.min.js"></script>
   <script src="navigation.js"></script>
+  <script src="assets/nature.js"></script>
   <script>
     'use strict';
     const $ = id => document.getElementById(id);
-    const APP_VERSION = 'v1.6.0';
+    const APP_VERSION = 'v1.7.0';
     $('start-version').textContent = APP_VERSION;
     $('help-version').textContent = APP_VERSION + ' · UNESCO-SEMEP';
     const loadingTimer = setTimeout(() => {
@@ -602,6 +603,8 @@
         this.musicEnabled = true;
         this.effectsEnabled = true;
         this.clips = { tap: [0, .1], tok: [.2, .15], drop: [.4, .16], bubble: [.6, .16], rustle: [.8, .8] };
+        this.ambience = null;
+        this.lastClip = {};
         this.theme = $('theme');
         this.offset = 0;
       }
@@ -633,6 +636,7 @@
       resetEffects() {
         // Detach any scheduled tails so they can't come back after unmuting.
         if (!this.ctx) return;
+        this.stopAmbience();
         this.effects?.disconnect();
         this.effects = this.ctx.createGain();
         this.effects.gain.value = this.muted || !this.effectsEnabled ? 0 : 1;
@@ -640,6 +644,103 @@
       }
       get quiet() {
         return this.muted || !this.effectsEnabled || document.hidden || !this.ctx;
+      }
+      syncPlayback() {
+        this.syncMusic();
+        const active = state.mode === 'playing' || state.mode === 'dropping' || state.mode === 'impact';
+        if (!active || this.quiet || paused()) {
+          this.stopAmbience();
+          return;
+        }
+        if (this.ambience || this.loadingNature || typeof NATURE === 'undefined') return;
+        if (!this.nature) {
+          // Decode on the first game gesture. Recheck mute, pause and visibility
+          // when ready, even if the player has already left the level.
+          this.loadingNature = true;
+          const bytes = Uint8Array.from(atob(NATURE.mp3), c => c.charCodeAt(0));
+          this.ctx.decodeAudioData(bytes.buffer).then(buffer => {
+            this.nature = buffer;
+            this.loadingNature = false;
+            this.syncPlayback();
+          }).catch(() => { this.loadingNature = false; });
+          return;
+        }
+        const bus = this.ctx.createGain();
+        bus.connect(this.effects);
+        const loop = ([start, duration]) => {
+          const source = this.ctx.createBufferSource();
+          const gain = this.ctx.createGain();
+          source.buffer = this.nature;
+          source.loop = true;
+          source.loopStart = start;
+          source.loopEnd = start + duration;
+          gain.gain.value = 0;
+          source.connect(gain).connect(bus);
+          source.start(0, start + Math.random() * duration);
+          return { source, gain: gain.gain };
+        };
+        this.ambience = {
+          bus, water: loop(NATURE.water), leaves: loop(NATURE.leaves),
+          nextBird: 2.5 + Math.random() * 3, untilMix: 0
+        };
+      }
+      stopAmbience() {
+        if (!this.ambience) return;
+        const {bus, water, leaves} = this.ambience;
+        const now = this.ctx.currentTime;
+        this.ambience = null;
+        bus.gain.setTargetAtTime(0, now, .014);
+        water.source.stop(now + .08);
+        leaves.source.stop(now + .08);
+        water.source.onended = () => bus.disconnect();
+      }
+      playNature(kind, volume, rate) {
+        if (!this.ambience || this.quiet) return;
+        const clips = NATURE[kind];
+        // Avoid identical consecutive steps and bird calls.
+        const previous = this.lastClip[kind] ?? 0;
+        const i = (previous + 1 + Math.floor(Math.random() * (clips.length - 1))) % clips.length;
+        this.lastClip[kind] = i;
+        const [start, duration] = clips[i];
+        const source = this.ctx.createBufferSource();
+        const gain = this.ctx.createGain();
+        source.buffer = this.nature;
+        source.playbackRate.value = rate;
+        gain.gain.value = volume;
+        source.connect(gain).connect(this.ambience.bus);
+        source.start(0, start, duration);
+      }
+      footstep(x, z) {
+        if (!this.ambience || state.mode !== 'playing') return;
+        const bridge = isOnBridge(x, z);
+        this.playNature(bridge ? 'wood' : 'grass',
+          (bridge ? .068 : .048) * (.85 + Math.random() * .25),
+          (bridge ? 1.08 : 1.24) + Math.random() * .14);
+      }
+      updateAmbience(dt, focus, progress) {
+        const mix = this.ambience;
+        if (!mix || this.quiet) return;
+        // Smooth changes in audio time, independently of the renderer's FPS.
+        mix.untilMix -= dt;
+        if (mix.untilMix <= 0) {
+          mix.untilMix = .08;
+          const edge = Math.abs(focus.x - riverCenterX(focus.z)) - riverHalfWidth(focus.z);
+          const near = 1 - smoothstep(0, 8, edge);
+          const stream = near * smoothstep(.08, 1, progress);
+          const canopy = smoothstep(.3, 4.8, progress);
+          const now = this.ctx.currentTime;
+          mix.water.gain.setTargetAtTime(.082 * stream, now, .21);
+          mix.leaves.gain.setTargetAtTime((.012 + .026 * canopy) * (1 - .45 * stream), now, .63);
+        }
+        // Leave quiet gaps. Birdsong arrives with the visible wildlife,
+        // then becomes a little more frequent as the valley recovers.
+        const life = smoothstep(1, 4.5, progress);
+        if (life < .025 || state.mode === 'dropping') return;
+        mix.nextBird -= dt;
+        if (mix.nextBird <= 0) {
+          this.playNature('birds', .031 + .034 * life, .8 + Math.random() * .29);
+          mix.nextBird = (16 - 9 * life) * (1 + Math.random() * .82);
+        }
       }
       // Decode once on the web for gapless loops without HTTP range requests.
       // Native playback also works in folders where file:// fetch is restricted.
@@ -3033,6 +3134,7 @@
     let planner;
     function loadLevel(idx) {
       impact = null;
+      walkPhase = 0;
       player.visible = hubGroup.visible = true;
       state.levelIdx = idx;
       state.levelScoreStart = state.score;
@@ -3463,7 +3565,7 @@
       frameImpact();
       updateImpact(0);
       applyEnvironment(state.envProgress);
-      audio.syncMusic();
+      audio.syncPlayback();
     }
 
     function updateImpact(dt, skipping = false) {
@@ -3523,7 +3625,7 @@
       $('impact').hidden = true;
       if (state.levelIdx === LEVELS.length - 1) showVictoryScreen();
       else showLevelCompleteScreen();
-      audio.syncMusic();
+      audio.syncPlayback();
     }
 
     $('impact-skip').addEventListener('click', finishImpact);
@@ -3679,7 +3781,7 @@
       $('level-toast').classList.remove('show');
       $(id).showModal();
       audio.cue(id === 'map-overlay' ? 'map' : id === 'pause-overlay' ? 'pause' : 'open');
-      audio.syncMusic();
+      audio.syncPlayback();
     }
 
     window.addEventListener('keydown', e => {
@@ -3700,7 +3802,7 @@
     window.addEventListener('keyup', e => { state.keys[e.code] = false; });
     window.addEventListener('blur', resetControls);
     document.addEventListener('visibilitychange', () => {
-      audio.syncMusic();
+      audio.syncPlayback();
       if (!document.hidden) return;
       audio.resetEffects();
       resetControls();
@@ -3964,7 +4066,7 @@
       state.mode = 'playing';
       $('hud').classList.remove('hidden');
       loadLevel(level);
-      audio.syncMusic();
+      audio.syncPlayback();
     }
 
     function pauseGame() {
@@ -4075,7 +4177,7 @@
         panel.addEventListener('submit', dismiss);
         panel.addEventListener('cancel', dismiss);
       }
-      panel.addEventListener('close', () => audio.syncMusic());
+      panel.addEventListener('close', () => audio.syncPlayback());
     });
     function updateSoundButtons() {
       for (const [id, label, enabled] of [
@@ -4087,7 +4189,7 @@
         $(id).setAttribute('aria-pressed', on);
         $(id).querySelector('span').textContent = label + (on ? ' açık' : ' kapalı');
       }
-      audio.syncMusic();
+      audio.syncPlayback();
     }
     $('btn-music').addEventListener('click', () => {
       audio.musicEnabled = !audio.musicEnabled;
@@ -4285,6 +4387,7 @@
     // =========================================================================
     const clock = new THREE.Clock();
     let elapsed = 0;
+    let walkPhase = 0;
     let riverHintCooldown = 0;
 
     let lastMapDraw = -1;
@@ -4513,6 +4616,13 @@
 
           player.position.x = nx;
           player.position.z = nz;
+          // Advance the gait only by distance actually travelled after all
+          // collisions. Each leg reaches full extension once per half cycle.
+          const distance = Math.hypot(nx - prevX, nz - prevZ);
+          moving = distance > .0001;
+          const oldStep = Math.floor(walkPhase / Math.PI + .5);
+          walkPhase += distance * (11.5 / 7.6);
+          if (Math.floor(walkPhase / Math.PI + .5) !== oldStep) audio.footstep(nx, nz);
           const targetYaw = Math.atan2(vx, vz);
           let diff = targetYaw - player.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
@@ -4558,7 +4668,7 @@
       }
 
       // The face, cap and backpack each follow one rig, so details stay attached.
-      const stride = Math.sin(elapsed * 11.5);
+      const stride = Math.sin(walkPhase);
       const breathe = Math.sin(elapsed * 2.4) * .015;
       const sway = moving ? stride * .025 : 0;
       const bob = moving ? Math.abs(stride) * .045 : breathe;
@@ -4580,6 +4690,8 @@
         targetRing.scale.setScalar(1 + (1 - targetRing.material.opacity) * 0.35);
       }
 
+      // During the before/after film, listen from the shot's subject.
+      audio.updateAmbience(dt, impact || player.position, state.envProgress);
       followPlayer(Math.min(1, dt * 8));
       updateGuide();
       if (elapsed - lastMapDraw > .06) {

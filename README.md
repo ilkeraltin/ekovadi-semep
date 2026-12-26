@@ -1,4 +1,4 @@
-# EkoVadi · UNESCO-SEMEP (v1.6.0)
+# EkoVadi · UNESCO-SEMEP (v1.7.0)
 
 Su, ekosistem ve teknoloji temalı, tarayıcıda çalışan üç boyutlu bir geri dönüşüm oyunu. Beş bölüm boyunca 140 atığı topla, vadiyi canlandır ve her bölümün sonunda atıkları geri dönüşüm merkezine götür.
 
@@ -31,6 +31,8 @@ Atıklar ve görevler yaklaştığında etkinleşir. Haritada renkli daireler at
 
 Menüler, rota seçimi, seri bonusu, merkeze dönme zamanı ve bölüm sonundaki değişimler için kısa sesler kullanılır. Web Audio ile üretilen efektlere Sound ile hazırlanan kısa dokunuş, damla ve hışırtı sesleri eşlik eder. Bu kayıtlar (`assets/feedback.mp3`) tek dosyalık sürüme ve çevrimdışı önbelleğe dahildir. Proje klasöründen `index.html` doğrudan açıldığında tarayıcının yerel dosya erişim kısıtları nedeniyle efektlerin yalnızca Web Audio katmanı çalar.
 
+**Vadi sesleri** · Adımlar yürüyüş hızını izler. Çimde ve ahşap köprüde farklı sesler duyulur. Su sesi dereye yaklaştıkça belirginleşir. Vadi yeşerdikçe yaprak hışırtısı artar ve aralıklı kuş sesleri duyulur. Duraklatma menüsündeki **Efektler** düğmesi doğa seslerini ve oyun efektlerini birlikte kontrol eder. Müziği kapatıp yalnızca vadiyi dinleyebilirsin.
+
 **Dereyi temizlemek için** ikinci bölümde suyun üstündeki şişeye veya haritadaki sarı noktasına dokun. Karakterin kıyıya yürür ve şişeyi otomatik olarak toplar. Kendin de kıyıya yaklaşabilirsin. Dere sayacındaki 5 şişe, bölümdeki 24 atığın içindedir.
 
 Tarayıcı yerel depolamaya izin veriyorsa her bölüm sonunda puan ve sıradaki bölüm cihazda kaydedilir. Yarım kalan bölüm baştan başlar. Kaydı temizlemek için duraklatma menüsünden **Baştan başla** seçeneğini onayla. Son bölümü bitirmek de devam kaydını temizler.
@@ -50,6 +52,8 @@ Mavi kağıt kutusu 10, gri metal 15, yeşil cam 20, sarı plastik 15 ve kırmı
 ## Geliştirme
 
 Oyun HTML, CSS ve JavaScript kullanır. Three.js r160 ve Nunito yerel olarak paketlenmiştir. Kaynak adresleri ve dosya özetleri [vendor/sources.json](vendor/sources.json) içinde, ilgili lisanslar [Three.js](vendor/THREE-LICENSE.txt) ve [Nunito](vendor/NUNITO-LICENSE.txt) dosyalarındadır.
+
+Sound ile hazırlanan çim ve ahşap adımları, dere, yaprak ve kuş kayıtları tek bir ses dosyasında birleştirildi. `assets/nature.js`, bu MP3 kaydını ve her sesin saniye cinsinden başlangıç ve süresini içerir. Böylece klasörden doğrudan açılan oyun da kayıtları yerel ağ isteği olmadan çözebilir.
 
 Klasör sürümü güncellenirken `sw.js` içindeki `RELEASE` değerini değiştir ve yeni yerel dosyaları `ASSETS` listesine ekle. Önce dosyaları, sonra hizmet çalışanını güncelle. Açık oyun sekmeleri kapanınca yeni önbellek devreye girer. Tek dosyalık sürümü kaynaklardan tekrar oluştur.
 
