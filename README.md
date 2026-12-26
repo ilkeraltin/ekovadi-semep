@@ -1,4 +1,4 @@
-# EkoVadi · UNESCO-SEMEP (v1.8.1)
+# EkoVadi · UNESCO-SEMEP (v1.9.0)
 
 Su, ekosistem ve teknoloji temalı, tarayıcıda çalışan üç boyutlu bir geri dönüşüm oyunu. Beş bölüm boyunca 140 atığı topla, vadiyi canlandır ve her bölümün sonunda atıkları geri dönüşüm merkezine götür.
 
@@ -21,11 +21,13 @@ Yerel bir sunucuda denemek için proje klasöründe `python3 -m http.server 8000
 
 Atıklar ve görevler yaklaştığında etkinleşir. Haritada renkli daireler atıkları, elmaslar ek görevleri, yeşil merkez geri dönüşüm noktasını gösterir. Bir hedef seçtiğinde karakterin engellerin çevresinden yürür ve nehri köprülerden geçer. Yön çubuğu veya klavye ile istediğin anda rotadan çıkabilirsin.
 
-**Kamera** karakteri arkadan ve hafif yukarıdan takip eder. Dikey telefonlarda iki kıyıyı da görebilmen için kamera biraz daha yukarıdan ve geniş açıyla bakar. Ekranı çevirdiğinde kadraj otomatik ayarlanır.
+**Kamera** karakteri arkadan ve hafif yukarıdan takip eder. Yürürken gittiğin yönü biraz daha fazla gösterir. Dikey telefonlarda iki kıyıyı da görebilmen için kamera biraz daha yukarıdan ve geniş açıyla bakar. Ekranı çevirdiğinde kadraj otomatik ayarlanır.
 
 **Görevler tamamlandı!** Son atık çantaya girip tüm görevler bitince ekranda **Şimdi merkeze git** düğmesi belirir. Dokununca karakter geri dönüşüm merkezine yürür ve atıkları kutulara ayırır.
 
 **Vadide ne değişti?** Atıkları teslim ettikten sonra altı saniye boyunca aynı yeri bölümün başındaki ve sonundaki hâliyle görürsün. **Geç** düğmesi veya Esc seni sonuçlara götürür. **Değişimi tekrar izle** ile sahneyi yeniden izleyebilirsin. Puan ve ilerleme yalnızca teslimatta kaydedilir. Hareketi azalt ayarı açıksa sahne iki görüntü arasında doğrudan geçiş yapar.
+
+**Yıldızlar ve bölümler** · Her bölümde üç yıldız vardır: bölümü bitirmek, art arda 6 atık toplamak ve hedef sürenin altında kalmak. Süre dolunca bölüm bitmez, yalnızca o yıldız kazanılmaz. İlk bölümü bitirince açılış ekranında ve duraklatma menüsünde **Bölümler** düğmesi belirir. Bitirdiğin bölümleri buradan yeniden oynayabilirsin. Tekrarlar kayıtlı hikâyeni ve puanını değiştirmez.
 
 **Müzik ve ses** · Oyun başladığında EkoVadi için Sound ile hazırlanan 96 saniyelik enstrümantal *Vadi Esintisi* düşük sesle çalar. Duraklatma menüsünden müzik ve efektleri ayrı ayrı açıp kapatabilirsin. Hoparlör düğmesi o oturumdaki seçimlerini koruyarak tüm sesleri birlikte yönetir.
 
@@ -37,7 +39,7 @@ Menüler, rota seçimi, seri bonusu, merkeze dönme zamanı ve bölüm sonundaki
 
 **Dereyi temizlemek için** ikinci bölümde suyun üstündeki şişeye veya haritadaki sarı noktasına dokun. Karakterin kıyıya yürür ve şişeyi otomatik olarak toplar. Kendin de kıyıya yaklaşabilirsin. Dere sayacındaki 5 şişe, bölümdeki 24 atığın içindedir.
 
-Tarayıcı yerel depolamaya izin veriyorsa her bölüm sonunda puan ve sıradaki bölüm cihazda kaydedilir. Yarım kalan bölüm baştan başlar. Kaydı temizlemek için duraklatma menüsünden **Baştan başla** seçeneğini onayla. Son bölümü bitirmek de devam kaydını temizler.
+Tarayıcı yerel depolamaya izin veriyorsa her bölüm sonunda puan ve sıradaki bölüm cihazda kaydedilir. Yarım kalan bölüm baştan başlar. Kaydı temizlemek için duraklatma menüsünden **Baştan başla** seçeneğini onayla. Son bölümü bitirmek de devam kaydını temizler. Yıldızlar ayrı saklanır ve silinmez.
 
 ## Bölümler
 
@@ -58,6 +60,10 @@ Oyun HTML, CSS ve JavaScript kullanır. Three.js r160 ve Nunito yerel olarak pak
 Sound ile hazırlanan çim ve ahşap adımları, dere, yaprak ve kuş kayıtları tek bir ses dosyasında birleştirildi. `assets/nature.js`, bu MP3 kaydını ve her sesin saniye cinsinden başlangıç ve süresini içerir. Böylece klasörden doğrudan açılan oyun da kayıtları yerel ağ isteği olmadan çözebilir.
 
 `wildlife.js` her tür için bir Three.js `InstancedMesh` kullanır. Kanatlar ve kuyruklar aynı modelin parçasıdır. Telefon ve bilgisayarda tüm haritada en fazla 2 kırlangıç, 3 kelebek ve 3 balık bulunur. Canlılar var olan oyun döngüsünde güncellenir.
+
+Ağaçlar, çalılar, çiçekler ve taşlar `InstancedMesh` ile çizilir. Diğer nesnelerin parçaları `batchByMaterial` ile malzemeye göre birleştirilir. Kendi başına hareket edecek bir parçaya `userData.keep = true` ver. Atık modelleri bir kez oluşturulur ve bölümler arasında paylaşılır.
+
+Kare hızı 44'ün altına inerse `tuneQuality` çözünürlüğü kademeli olarak düşürür. Bunun hızı artırmadığı durumda, örneğin pil tasarrufunda, netliği geri alır. İlk bölüm açılış ekranının arkasında hazırlanır.
 
 Klasör sürümü güncellenirken `sw.js` içindeki `RELEASE` değerini değiştir ve yeni yerel dosyaları `ASSETS` listesine ekle. Önce dosyaları, sonra hizmet çalışanını güncelle. Açık oyun sekmeleri kapanınca yeni önbellek devreye girer. Tek dosyalık sürümü kaynaklardan tekrar oluştur.
 
