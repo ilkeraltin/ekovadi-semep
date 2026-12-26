@@ -1,4 +1,4 @@
-# EkoVadi · UNESCO-SEMEP (v1.10.0)
+# EkoVadi · UNESCO-SEMEP (v1.11.0)
 
 Su, ekosistem ve teknoloji temalı, tarayıcıda çalışan üç boyutlu bir geri dönüşüm oyunu. Beş bölüm boyunca 140 atığı topla, vadiyi canlandır ve her bölümün sonunda atıkları geri dönüşüm merkezine götür.
 
@@ -25,7 +25,9 @@ Atıklar ve görevler yaklaştığında etkinleşir. Haritada renkli daireler at
 
 **Görevler tamamlandı!** Son atık çantaya girip tüm görevler bitince ekranda **Şimdi merkeze git** düğmesi belirir. Dokununca karakter geri dönüşüm merkezine yürür.
 
-**Doğru kutuyu seç.** Merkezde çantandan beş atık sırayla çıkar. Alttaki düğmelerden veya vadideki kutulardan doğru olanı seç. Klavyede 1–5 tuşları da çalışır. İlk denemede doğru seçim 10 ek puan kazandırır. Yanlış seçim puan kaybettirmez: ilkinde atığın malzemesini öğrenirsin, ikincisinde doğru kutu parlar. Kalan atıklar sonra kendiliğinden kutularına gider. Bu görevde süre işlemez ve yıldızlar etkilenmez.
+**Vadi adımlarına karşılık verir.** Yürürken çimenler ve çiçekler iki yana eğilip arkandan yeniden doğrulur. Adımların kuru toprakta toz kaldırır, su kenarında damla sıçratır. Hareketi azalt ayarı açıksa bu efektler görünmez.
+
+**Doğru kutuyu seç.** Yalnızca ilk bölümde, merkezde çantandan beş atık sırayla çıkar. Alttaki düğmelerden veya vadideki kutulardan doğru olanı seç. Klavyede 1–5 tuşları da çalışır. İlk denemede doğru seçim 10 ek puan kazandırır. Yanlış seçim puan kaybettirmez: ilkinde atığın malzemesini öğrenirsin, ikincisinde doğru kutu parlar. Kalan atıklar sonra kendiliğinden kutularına gider. Bu görevde süre işlemez ve yıldızlar etkilenmez. Sonraki bölümlerde merkeze gelince çantandaki bütün atıklar kendiliğinden doğru kutulara boşalır.
 
 **Vadide ne değişti?** Atıkları teslim ettikten sonra altı saniye boyunca aynı yeri bölümün başındaki ve sonundaki hâliyle görürsün. **Geç** düğmesi veya Esc seni sonuçlara götürür. **Değişimi tekrar izle** ile sahneyi yeniden izleyebilirsin. Puan ve ilerleme yalnızca teslimatta kaydedilir. Hareketi azalt ayarı açıksa sahne iki görüntü arasında doğrudan geçiş yapar.
 
@@ -53,7 +55,7 @@ Tarayıcı yerel depolamaya izin veriyorsa her bölüm sonunda puan ve sıradaki
 | 4 · Güneş ve Teknoloji | 32 | 4 güneş sensörünü aç |
 | 5 · Dirençli Yaşam Alanı | 36 | 3 rüzgâr türbinini çalıştır |
 
-Mavi kağıt kutusu 10, gri metal 15, yeşil cam 20, sarı plastik 15 ve kırmızı elektronik atık 25 puan kazandırır. Seri toplama üçüncü atıktan itibaren 5 ek puan verir. Her ayrıştırılan atık 5, merkezde ilk denemede doğru kutu 10, ek görev 50, tamamlanan bölüm 100 puan değerindedir. Çevresel kazanımlar oyun içi temsili değerlerdir.
+Mavi kağıt kutusu 10, gri metal 15, yeşil cam 20, sarı plastik 15 ve kırmızı elektronik atık 25 puan kazandırır. Seri toplama üçüncü atıktan itibaren 5 ek puan verir. Her ayrıştırılan atık 5, ilk bölümde ilk denemede doğru kutu 10, ek görev 50, tamamlanan bölüm 100 puan değerindedir. Çevresel kazanımlar oyun içi temsili değerlerdir.
 
 ## Geliştirme
 
@@ -65,7 +67,7 @@ Sound ile hazırlanan çim ve ahşap adımları, dere, yaprak ve kuş kayıtlar�
 
 Ağaçlar, çalılar, çiçekler ve taşlar `InstancedMesh` ile çizilir. Diğer nesnelerin parçaları `batchByMaterial` ile malzemeye göre birleştirilir. Kendi başına hareket edecek bir parçaya `userData.keep = true` ver. Atık modelleri bir kez oluşturulur ve bölümler arasında paylaşılır.
 
-Merkezdeki sorular `SORT_ITEMS`, kutu ipuçları `SORT_BINS` içindedir. Piller gerçek hayatta ayrı atık pil kutularında toplandığı için sorulmaz.
+Merkezdeki sorular `SORT_ITEMS`, kutu ipuçları `SORT_BINS`, soruların sorulduğu bölüm `SORT_LEVEL` içindedir. Piller gerçek hayatta ayrı atık pil kutularında toplandığı için sorulmaz.
 
 Kare hızı 44'ün altına inerse `tuneQuality` çözünürlüğü kademeli olarak düşürür. Bunun hızı artırmadığı durumda, örneğin pil tasarrufunda, netliği geri alır. İlk bölüm açılış ekranının arkasında hazırlanır.
 

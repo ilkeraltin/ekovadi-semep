@@ -286,7 +286,7 @@
   <script>
     'use strict';
     const $ = id => document.getElementById(id);
-    const APP_VERSION = 'v1.10.0';
+    const APP_VERSION = 'v1.11.0';
     $('start-version').textContent = APP_VERSION;
     $('help-version').textContent = APP_VERSION + ' · UNESCO-SEMEP';
     const loadingTimer = setTimeout(() => {
@@ -2536,14 +2536,48 @@
 
     // One wind field for the whole meadow. Static roots, gently bending tips.
     const windTime = { value: 0 };
+    // Plants lean away from the explorer (xy) and rise again along the path
+    // just walked, back to a point that trails behind (zw).
+    const walker = { value: new THREE.Vector4(999, 999, 999, 999) };
+    const leanAway = `
+      uniform vec4 walker;
+      vec3 leanAway(vec2 root) {
+        vec2 path = walker.xy - walker.zw;
+        float along = clamp(dot(root - walker.zw, path) / max(dot(path, path), .0001), 0., 1.);
+        vec2 away = root - walker.zw - path * along;
+        float gap = length(away);
+        float push = (1. - smoothstep(.35, 1.45, gap)) * along;
+        if (dot(path, path) < .0001) push = 1. - smoothstep(.35, 1.45, gap);
+        return vec3(away.x / max(gap, .1), -.4, away.y / max(gap, .1)) * push;
+      }
+    `;
+    function updateWalker(dt) {
+      const w = walker.value, { x, z } = player.position;
+      if (reducedMotion.matches || !player.visible || state.mode === 'impact') { w.set(999, 999, 999, 999); return; }
+      // A new map moves the explorer at once; do not flatten a line across it.
+      if (Math.hypot(x - w.z, z - w.w) > 4) { w.set(x, z, x, z); return; }
+      const ease = 1 - Math.exp(-dt * 3.4);
+      w.set(x, z, w.z + (x - w.z) * ease, w.w + (z - w.w) * ease);
+    }
+    petalMat.onBeforeCompile = shader => {
+      shader.uniforms.walker = walker;
+      // Each flower leans as one. Undo its own turn and size to lean in world space.
+      shader.vertexShader = leanAway + shader.vertexShader.replace('#include <begin_vertex>', `
+        vec3 transformed = position;
+        vec3 lean = leanAway(instanceMatrix[3].xz) * position.y * 1.2;
+        transformed += transpose(mat3(instanceMatrix)) * lean / max(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), .0001);
+      `);
+    };
     const grassMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
     grassMat.onBeforeCompile = shader => {
       shader.uniforms.windTime = windTime;
-      shader.vertexShader = 'uniform float windTime; attribute float tip;\n' + shader.vertexShader.replace(
+      shader.uniforms.walker = walker;
+      shader.vertexShader = 'uniform float windTime; attribute float tip;\n' + leanAway + shader.vertexShader.replace(
         '#include <begin_vertex>', `
         vec3 transformed = position;
         float wave = sin(position.x * .91 + position.z * .64 - windTime * 1.65);
         transformed.xz += vec2(.22, .095) * tip * (wave + .48 * sin(position.z * 2.1 + windTime));
+        if (tip > 0.) transformed += leanAway(position.xz) * tip * 1.6;
       `);
     };
 
@@ -3321,6 +3355,7 @@
       state.comboCount = state.streak = state.bestStreak = state.levelTime = 0;
       state.bursts.forEach(p => scene.remove(p));
       state.bursts.length = 0;
+      stepBits.length = 0;
       targetRing.material.opacity = 0;
       player.rotation.y = Math.PI;
       clearGroup(wasteGroup);
@@ -3444,6 +3479,70 @@
         scene.add(p);
         state.bursts.push(p);
       }
+    }
+
+    // Footsteps raise a little dust, or drops along the water's edge. One
+    // small pool, drawn in a single call and only while something is in the air.
+    const STEP_BITS = 28;
+    const stepBits = [];
+    const stepMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: .7, depthWrite: false, toneMapped: false }), STEP_BITS);
+    stepMesh.setColorAt(0, new THREE.Color());
+    stepMesh.count = 0;
+    stepMesh.frustumCulled = false;
+    scene.add(stepMesh);
+    const DUST = new THREE.Color(0xe6dcae), DROP = new THREE.Color(0xd2f4ff);
+
+    function takeStep(x, z) {
+      audio.footstep(x, z);
+      if (reducedMotion.matches || isOnBridge(x, z, .1) ||
+          Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS) return;
+      const toWater = Math.sign(riverCenterX(z) - x);
+      const edge = Math.abs(riverCenterX(z) - x) - riverHalfWidth(z);
+      const wet = edge < .95 && waterMat.opacity > .3;
+      const green = smoothstep(.5, 3.5, state.envProgress);
+      const count = wet ? 6 : green > .5 ? 2 : 3;
+      const backX = -Math.sin(player.rotation.y), backZ = -Math.cos(player.rotation.y);
+      for (let i = 0; i < count && stepBits.length < STEP_BITS; i++) {
+        const a = Math.random() * Math.PI * 2, r = Math.random();
+        const bit = { wet, age: 0, color: new THREE.Color() };
+        if (wet) {
+          Object.assign(bit, { x: x + toWater * (.35 + r * .25), z: z + Math.cos(a) * .22, size: .055 + r * .04, life: .42 + r * .16,
+            vx: toWater * (.3 + r) + Math.cos(a) * .55, vy: 1.7 + Math.random() * 1.3, vz: Math.sin(a) * 1.1 });
+          bit.color.copy(DROP);
+        } else {
+          Object.assign(bit, { x: x + backX * .2 + Math.cos(a) * .16, z: z + backZ * .2 + Math.sin(a) * .16, size: (.17 + r * .1) * (1 - green * .3), life: .45 + r * .2,
+            vx: backX * .7 + Math.cos(a) * .35, vy: .45 + r * .35, vz: backZ * .7 + Math.sin(a) * .35 });
+          // Dry earth on the bare map, paler and greener once the meadow is back.
+          bit.color.copy(terrainMat.color).lerp(DUST, .8 - green * .3);
+        }
+        bit.y = walkableHeight(x, z) + .08;
+        stepBits.push(bit);
+      }
+    }
+
+    function updateSteps(dt) {
+      for (let i = stepBits.length - 1; i >= 0; i--) {
+        const b = stepBits[i];
+        b.age += dt;
+        if (b.age >= b.life) { stepBits.splice(i, 1); continue; }
+        if (b.wet) b.vy -= 9 * dt;
+        else { const drag = Math.exp(-dt * 4); b.vx *= drag; b.vy *= drag; b.vz *= drag; }
+        b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+      }
+      stepMesh.count = stepBits.length;
+      if (!stepBits.length) return;
+      pose.rotation.set(0, 0, 0);
+      stepBits.forEach((b, i) => {
+        const t = b.age / b.life;
+        const size = b.size * (b.wet ? 1 - t * t : (.55 + .9 * t) * (1 - smoothstep(.45, 1, t)));
+        pose.position.set(b.x, b.y, b.z);
+        pose.scale.setScalar(size);
+        pose.updateMatrix();
+        stepMesh.setMatrixAt(i, pose.matrix);
+        stepMesh.setColorAt(i, b.color);
+      });
+      stepMesh.instanceMatrix.needsUpdate = stepMesh.instanceColor.needsUpdate = true;
     }
 
     function refreshBackpackVisual() {
@@ -3633,7 +3732,8 @@
     // Sorting: the player puts five things from the bag into the right bin.
     // A wrong bin costs nothing. It names the material, then points at the bin.
     // -------------------------------------------------------------------------
-    const SORT_COUNT = 5, SORT_BONUS = 10;
+    // Only the first chapter asks; later ones empty the backpack by themselves.
+    const SORT_LEVEL = 0, SORT_COUNT = 5, SORT_BONUS = 10;
     const SORT_BINS = {
       paper:   { color: 'Mavi',    clue: 'Kâğıttan yapılır.',   fact: 'Kâğıttan yeni kâğıt yapılır.' },
       metal:   { color: 'Gri',     clue: 'Metalden yapılır.',   fact: 'Metal eritilip yeniden kullanılır.' },
@@ -3778,7 +3878,7 @@
           player.position.z += dz / dist * step;
           const oldStep = Math.floor(walkPhase / Math.PI + .5);
           walkPhase += step * (11.5 / 7.6);
-          if (Math.floor(walkPhase / Math.PI + .5) !== oldStep) audio.footstep(player.position.x, player.position.z);
+          if (Math.floor(walkPhase / Math.PI + .5) !== oldStep) takeStep(player.position.x, player.position.z);
           turnPlayer(Math.atan2(dx, dz), dt);
         }
         const ty = walkableHeight(player.position.x, player.position.z);
@@ -3816,7 +3916,7 @@
       resetControls();
       state.route = [];
       $('hud').classList.add('hidden');
-      showToast('Kalan atıklar da kutularına gidiyor!');
+      showToast(state.levelIdx === SORT_LEVEL ? 'Kalan atıklar da kutularına gidiyor!' : 'Atıklar kutularına gidiyor!');
       const items = state.backpackItems;
       state.backpackItems = [];
       refreshBackpackVisual();
@@ -5128,7 +5228,7 @@
           moving = distance > .0001;
           const oldStep = Math.floor(walkPhase / Math.PI + .5);
           walkPhase += distance * (11.5 / 7.6);
-          if (Math.floor(walkPhase / Math.PI + .5) !== oldStep) audio.footstep(nx, nz);
+          if (Math.floor(walkPhase / Math.PI + .5) !== oldStep) takeStep(nx, nz);
           turnPlayer(Math.atan2(vx, vz), dt);
         }
 
@@ -5156,7 +5256,8 @@
         const distHub = Math.hypot(player.position.x - HUB_POS.x, player.position.z - HUB_POS.y);
         if (distHub < HUB_RADIUS - 0.35) {
           if (isLevelReadyToDeposit()) {
-            startSorting();
+            if (state.levelIdx === SORT_LEVEL) startSorting();
+            else startDropOffSequence();
           } else if (dropNoticeCooldown <= 0 && state.backpackItems.length > 0) {
             const remW = state.wasteItems.filter(w => !w.collected).length;
             const remM = state.miniTasks.filter(m => !m.done).length;
@@ -5170,6 +5271,9 @@
       }
 
       if (state.mode === 'sorting') moving = updateSorting(dt);
+      else if (state.mode === 'dropping') turnPlayer(Math.atan2(HUB_POS.x - player.position.x, HUB_POS.y - player.position.z), dt);
+      updateSteps(dt);
+      updateWalker(dt);
 
       // The face, cap and backpack each follow one rig, so details stay attached.
       const stride = Math.sin(walkPhase);
