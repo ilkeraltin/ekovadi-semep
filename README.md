@@ -1,4 +1,4 @@
-# EkoVadi · UNESCO-SEMEP (v1.3.0)
+# EkoVadi · UNESCO-SEMEP (v1.3.1)
 
 Su, ekosistem ve teknoloji temalı, tarayıcıda çalışan üç boyutlu bir geri dönüşüm oyunu. Beş bölüm boyunca 140 atığı topla, vadiyi canlandır ve her bölümün sonunda atıkları geri dönüşüm merkezine götür.
 
@@ -21,14 +21,16 @@ Yerel bir sunucuda denemek için proje klasöründe `python3 -m http.server 8000
 
 Atıklar ve görevler yaklaştığında etkinleşir. Haritada renkli daireler atıkları, elmaslar ek görevleri, yeşil merkez geri dönüşüm noktasını gösterir. Bir hedef seçtiğinde karakterin engellerin çevresinden yürür ve nehri köprülerden geçer. Yön çubuğu veya klavye ile istediğin anda rotadan çıkabilirsin. Tüm görevler bitince sol üstteki **Merkeze git** düğmesini kullan.
 
+**Dereyi temizlemek için** ikinci bölümde suyun üstündeki şişeye veya haritadaki sarı noktasına dokun. Karakterin kıyıya yürür ve şişeyi otomatik olarak toplar. Kendin de kıyıya yaklaşabilirsin. Dere sayacındaki 5 şişe, bölümdeki 24 atığın içindedir.
+
 Tarayıcı yerel depolamaya izin veriyorsa her bölüm sonunda puan ve sıradaki bölüm cihazda kaydedilir. Yarım kalan bölüm baştan başlar. Kaydı temizlemek için duraklatma menüsünden **Baştan başla** seçeneğini onayla. Son bölümü bitirmek de devam kaydını temizler.
 
 ## Bölümler
 
-| Bölüm | Atık | Ek görev |
+| Bölüm | Atık | Hedef |
 | --- | ---: | --- |
 | 1 · Kurak Başlangıç | 20 | Kağıt, metal ve cam topla |
-| 2 · Su Damlası | 24 | 3 su vanasını aç |
+| 2 · Su Damlası | 24 | Deredeki 5 plastik şişeyi kıyıdan topla |
 | 3 · Filizlenen Ekosistem | 28 | 5 fidan dik |
 | 4 · Güneş ve Teknoloji | 32 | 4 güneş sensörünü aç |
 | 5 · Dirençli Yaşam Alanı | 36 | 3 rüzgâr türbinini çalıştır |

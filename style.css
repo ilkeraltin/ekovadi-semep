@@ -317,6 +317,13 @@ h3 { font-size: 17px; font-weight: 900 }
 .num { font-size: 22px; font-weight: 900 }
 .eco-fact, .next-preview { font-size: 15px; text-wrap: pretty }
 .next-preview { color: #23755a; font-weight: 900 }
+@media (orientation: portrait) and (max-height: 580px) {
+  #map-overlay .card { padding-block: 12px; gap: 6px }
+  #map-overlay section { gap: 4px }
+  #map-overlay .primary { min-height: 44px; padding: 5px 12px; font-size: 16px }
+  #map-overlay .chip { font-size: 12px; padding: 2px 6px }
+  .map-tip { font-size: 13px; margin-top: 4px }
+}
 @media (orientation: landscape) and (max-height: 580px) {
   #map-overlay { width: min(720px, calc(100% - var(--left) - var(--right))) }
   #map-overlay .card { grid-template-columns: 1fr 1fr; align-items: center; padding-top: 14px }

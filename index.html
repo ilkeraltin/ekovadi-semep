@@ -188,7 +188,7 @@
       </section>
       <div>
         <canvas id="big-map" width="720" height="720" aria-label="Yürümek istediğin noktayı seç"></canvas>
-        <p class="map-tip">Gitmek istediğin yere dokun.</p>
+        <p class="map-tip" id="map-tip">Gitmek istediğin yere dokun.</p>
       </div>
       <button id="btn-nearest" class="primary" type="button"><svg><use href="#compass"/></svg><span>En yakın hedefe git</span></button>
     </form>
@@ -234,7 +234,7 @@
   <script>
     'use strict';
     const $ = id => document.getElementById(id);
-    const APP_VERSION = 'v1.3.0';
+    const APP_VERSION = 'v1.3.1';
     $('start-version').textContent = APP_VERSION;
     $('help-version').textContent = APP_VERSION + ' · UNESCO-SEMEP';
     const loadingTimer = setTimeout(() => {
@@ -250,6 +250,8 @@
     };
     const BIN_ORDER = ['paper', 'metal', 'glass', 'plastic', 'ewaste'];
 
+    // [z, bank direction] on the Su Damlası map. Each bottle counts as one regular plastic.
+    const RIVER_BOTTLES = [[-15, -1], [-11, 1], [-3, -1], [12, 1], [15, -1]];
     const LEVELS = [
       {
         num: 1,
@@ -258,15 +260,16 @@
         miniTask: null,
         doneTitle: 'İlk Adım Atıldı!',
         fact: '<strong>Metal ve Enerji:</strong> 1 alüminyum içecek kutusu geri dönüştürüldüğünde, bir televizyonu yaklaşık 3 saat çalıştıracak kadar enerji tasarrufu sağlanır.',
-        nextPreview: '2. bölümde plastik atıkları topla ve 3 su vanasını aç.'
+        nextPreview: '2. bölümde kıyıdan 5 plastik şişe toplayarak dereyi temizle.'
       },
       {
         num: 2,
         name: 'Su Damlası',
-        counts: { paper: 7, metal: 6, glass: 6, plastic: 5 },
-        miniTask: { type: 'valve', count: 3, label: 'Su Vanası Aç', icon: '💧' },
-        doneTitle: 'Dere Yeniden Akıyor!',
-        fact: '<strong>Su Tasarrufu:</strong> 1 ton kağıt geri dönüştürülerek 17 ağaç ve yaklaşık 26.000 litre temiz su korunabilir.',
+        counts: { paper: 7, metal: 6, glass: 6, plastic: RIVER_BOTTLES.length },
+        riverBottles: RIVER_BOTTLES,
+        miniTask: null,
+        doneTitle: 'Dereyi Plastiklerden Temizledin!',
+        fact: '<strong>Temiz dereler</strong> · Plastik atıklar akıntıyla denize taşınabilir. Topladığın şişelerin denize ulaşmasını önledin.',
         nextPreview: '3. bölümde 5 fidan dikerek ormanı yeşert.'
       },
       {
@@ -413,7 +416,10 @@
         // Level 2: S-kıvrımlı su kanalı (east-center bend, hub on west!)
         seed: 7311,
         hub: [-7.2, -8.5],
-        spawn: [-7.6, 9.2],
+        spawn: [-4.6, 15.7],
+        // Keep a continuous stream at a fixed level throughout the cleanup.
+        riverDepth: 1.65,
+        riverLevel: -.58,
         bridgeZs: [-7.5, 5.4],
         rc: (z) => Math.cos(z * 0.13) * 5.0 + 1.4,
         hw: (z) => 2.35 + Math.sin(z * 0.2) * 0.25,
@@ -498,7 +504,7 @@
       const rw = riverHalfWidth(z);
       const dr = Math.abs(x - rc);
       const carve = 1 - smoothstep(rw * 0.58, rw * 1.48, dr);
-      h -= carve * 1.32;
+      h -= carve * (currentMap.riverDepth ?? 1.32);
 
       // Slight rim bevel near island edge
       if (r > WORLD_RADIUS - 1.5) {
@@ -647,11 +653,7 @@
       }
       miniTask(kind) {
         this.unlock();
-        if (kind === 'valve') {
-          this.noise(0.35, 900, 0.8, 0.11);
-          this.tone(330, 0.18, 'triangle', 0.09, 0.02, 520);
-          this.tone(660, 0.26, 'sine', 0.08, 0.14);
-        } else if (kind === 'sapling') {
+        if (kind === 'sapling') {
           this.noise(0.18, 600, 0.7, 0.08);
           this.tone(392, 0.18, 'sine', 0.09, 0.03);
           this.tone(523.25, 0.22, 'sine', 0.09, 0.11);
@@ -1239,9 +1241,9 @@
     // =========================================================================
     // 6. REALISTIC 3D WASTE ITEM BUILDERS (Paper, Metal, Glass, Plastic, E-Waste)
     // =========================================================================
-    function buildWasteMesh(type, variant = 0) {
+    function buildWasteMesh(type, variant = 0, floating = false) {
       const g = new THREE.Group();
-      const v = variant % 3;
+      const v = floating ? 2 : variant % 3;
 
       if (type === 'paper') {
         if (v === 0) {
@@ -1481,7 +1483,7 @@
         const plasticMat = new THREE.MeshPhysicalMaterial({
           color: v === 0 ? 0x99d9ff : 0xfff0a6,
           transparent: true,
-          opacity: 0.68,
+          opacity: floating ? 0.9 : 0.68,
           roughness: 0.14,
           clearcoat: 0.9,
           clearcoatRoughness: 0.12,
@@ -1504,7 +1506,7 @@
           const bottle = new THREE.Mesh(new THREE.LatheGeometry(pts, 18), plasticMat);
           const label = new THREE.Mesh(
             new THREE.CylinderGeometry(0.255, 0.255, 0.24, 18),
-            new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 })
+            new THREE.MeshStandardMaterial({ color: floating ? 0xfbbf24 : 0x0284c7, roughness: 0.35 })
           );
           label.position.y = 0.42;
           const cap = new THREE.Mesh(
@@ -1516,6 +1518,12 @@
           bottle.position.set(0, 0.26, 0);
           bottle.rotation.z = -1.38;
           bottle.rotation.y = Math.random() * Math.PI * 2;
+          if (floating) {
+            // Centre the floating bottle in its clickable ring, just above the waterline.
+            bottle.position.y = .16;
+            bottle.translateY(-.5);
+            bottle.renderOrder = 1;
+          }
           bottle.castShadow = true;
           g.add(bottle);
         } else {
@@ -1584,7 +1592,7 @@
       const halo = new THREE.Mesh(
         new THREE.RingGeometry(0.56, 0.72, 24),
         new THREE.MeshBasicMaterial({
-          color: WASTE_TYPES[type].hex,
+          color: floating ? 0xffdc32 : WASTE_TYPES[type].hex,
           transparent: true,
           opacity: 0.86, toneMapped: false,
           side: THREE.DoubleSide,
@@ -1593,6 +1601,7 @@
       );
       halo.rotation.x = -Math.PI / 2;
       halo.position.y = 0.085;
+      if (floating) halo.renderOrder = 1;
       g.add(halo);
       g.userData.halo = halo;
 
@@ -2452,7 +2461,7 @@
     const permanentDecorGroup = new THREE.Group(); // planted saplings, activated solar/turbines persist!
     scene.add(wasteGroup, miniGroup, permanentDecorGroup);
 
-    function safeSpawnPoint(existing, preferNearRiver = false, minDist = 2.05) {
+    function safeSpawnPoint(existing, minDist = 2.05) {
       // Keep every fallback on accessible ground, away from the player and other items.
       function fits(x, z) {
         return Math.hypot(x, z) < WORLD_RADIUS - 2.6
@@ -2461,30 +2470,28 @@
           && !isInsideRiver(x, z, .9)
           && !BRIDGE_ZS.some(bz => Math.abs(z - bz) < 2.2 && Math.abs(x - riverCenterX(bz)) < 4.5)
           && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + .95)
-          && !existing.some(p => Math.hypot(p.x - x, p.y - z) < minDist);
+          && !existing.some(p => Math.hypot(p.x - x, p.z - z) < minDist);
       }
-      // Start each level with two discoverable items in the phone camera's field.
-      if (existing.length < 2 && !preferNearRiver) {
+      // On maps without fixed bottles, put two items in the phone camera's field.
+      if (existing.length < 2) {
         const [sx, sz] = currentMap.spawn;
         const side = existing.length ? 1 : -1;
         for (let i = 0; i < 60; i++) {
           const x = sx + side * (.8 + Math.random() * 2.8);
           const z = sz - 1.2 - Math.random() * 5.2;
-          if (fits(x, z)) return new THREE.Vector2(x, z);
+          if (fits(x, z)) return { x, z };
         }
       }
       for (let attempt = 0; attempt < 200; attempt++) {
         const angle = Math.random() * Math.PI * 2;
         const radius = 2.5 + Math.sqrt(Math.random()) * 17.5;
-        const z = preferNearRiver ? -12 + Math.random() * 24 : Math.sin(angle) * radius;
-        const x = preferNearRiver
-          ? riverCenterX(z) + (Math.random() > .5 ? 1 : -1) * (riverHalfWidth(z) + 1.05 + Math.random() * .45)
-          : Math.cos(angle) * radius;
-        if (fits(x, z)) return new THREE.Vector2(x, z);
+        const z = Math.sin(angle) * radius;
+        const x = Math.cos(angle) * radius;
+        if (fits(x, z)) return { x, z };
       }
       for (let z = -20; z <= 20; z += .5) {
         for (let x = -20; x <= 20; x += .5) {
-          if (fits(x, z)) return new THREE.Vector2(x, z);
+          if (fits(x, z)) return { x, z };
         }
       }
       throw new Error('Bölümde uygun görev alanı bulunamadı.');
@@ -2492,31 +2499,7 @@
 
     function buildMiniTaskMesh(type) {
       const g = new THREE.Group();
-      if (type === 'valve') {
-        const pipe = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.28, 0.34, 1.15, 12),
-          new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.72, roughness: 0.38 })
-        );
-        pipe.position.y = 0.55; pipe.castShadow = true;
-        const wheel = new THREE.Group();
-        wheel.position.set(0, 1.18, 0);
-        const rim = new THREE.Mesh(
-          new THREE.TorusGeometry(0.45, 0.08, 10, 20),
-          new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.4, roughness: 0.42 })
-        );
-        rim.rotation.x = Math.PI / 2;
-        const sp1 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.08), rim.material);
-        const sp2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.9), rim.material);
-        wheel.add(rim, sp1, sp2);
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(0.75, 0.98, 28),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })
-        );
-        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
-        g.add(pipe, wheel, ring);
-        g.userData.animPart = wheel;
-        g.userData.ring = ring;
-      } else if (type === 'sapling') {
+      if (type === 'sapling') {
         const mound = new THREE.Mesh(
           new THREE.CylinderGeometry(0.55, 0.85, 0.28, 14),
           new THREE.MeshStandardMaterial({ color: 0x6b4f35, roughness: 0.95 })
@@ -2643,7 +2626,12 @@
       applyEnvironment(state.envProgress);
 
       const lvl = LEVELS[idx];
-      const usedPts = [];
+      // Keep dry approach points clear of land litter. Both banks are reachable via bridges.
+      const bottles = (lvl.riverBottles || []).map(([z, side]) => {
+        const bankX = riverCenterX(z) + side * riverHalfWidth(z);
+        return { x: bankX - side * 1.2, z, shore: { x: bankX + side * .65, z } };
+      });
+      const usedPts = bottles.map(b => b.shore);
 
       // Spawn Waste Items
       let variantIdx = 0;
@@ -2658,39 +2646,32 @@
       }
 
       typesToSpawn.forEach((type) => {
-        const pt = safeSpawnPoint(usedPts, false, 2.05);
-        usedPts.push(pt);
-        const mesh = buildWasteMesh(type, variantIdx++);
-        const y = terrainHeight(pt.x, pt.y);
-        mesh.position.set(pt.x, y, pt.y);
-        mesh.userData.type = type;
-        mesh.userData.label = WASTE_TYPES[type].label;
-        mesh.userData.baseY = y;
+        const bottle = type === 'plastic' && bottles.pop();
+        const pt = bottle || safeSpawnPoint(usedPts);
+        if (!bottle) usedPts.push(pt);
+        const mesh = buildWasteMesh(type, variantIdx++, !!bottle);
+        mesh.position.set(pt.x, bottle ? waterMesh.position.y : terrainHeight(pt.x, pt.z), pt.z);
+        mesh.userData.label = bottle ? 'Plastik şişe · Kıyıdan topla' : WASTE_TYPES[type].label;
+        mesh.userData.shore = pt.shore;
         mesh.userData.phase = Math.random() * Math.PI * 2;
         wasteGroup.add(mesh);
-        state.wasteItems.push({
-          type,
-          mesh,
-          x: pt.x,
-          z: pt.y,
-          collected: false
-        });
+        state.wasteItems.push({ type, mesh, ...pt, collected: false });
       });
 
-      // Spawn Mini Task Nodes (Levels 2–5)
+      // Spawn Mini Task Nodes (Levels 3–5)
       if (lvl.miniTask) {
         for (let i = 0; i < lvl.miniTask.count; i++) {
-          const pt = safeSpawnPoint(usedPts, lvl.miniTask.type === 'valve', 3.4);
+          const pt = safeSpawnPoint(usedPts, 3.4);
           usedPts.push(pt);
           const mesh = buildMiniTaskMesh(lvl.miniTask.type);
-          mesh.position.set(pt.x, terrainHeight(pt.x, pt.y), pt.y);
+          mesh.position.set(pt.x, terrainHeight(pt.x, pt.z), pt.z);
           mesh.userData.miniLabel = lvl.miniTask.label;
           miniGroup.add(mesh);
           state.miniTasks.push({
             type: lvl.miniTask.type,
             mesh,
             x: pt.x,
-            z: pt.y,
+            z: pt.z,
             done: false
           });
         }
@@ -2700,7 +2681,8 @@
       updateHUD();
       followPlayer(1);
       camera.updateMatrixWorld();
-      if (lvl.miniTask) showToast(lvl.miniTask.label + ' · +50 puan');
+      if (lvl.riverBottles) showToast('Şişeye dokun veya kıyıya yaklaş.');
+      else if (lvl.miniTask) showToast(lvl.miniTask.label + ' · +50 puan');
       else showToast('Yürümek için yere dokun veya tıkla');
     }
 
@@ -2785,11 +2767,16 @@
       state.targetEnvProgress = state.levelIdx + frac * 0.82;
     }
 
+    function riverCount() {
+      return state.wasteItems.filter(w => w.shore && w.collected).length;
+    }
+
     function updateHUD() {
       const level = LEVELS[state.levelIdx];
       const ready = isLevelReadyToDeposit();
       const count = state.wasteItems.filter(w => w.collected).length;
-      const tasks = state.miniTasks.filter(m => m.done).length;
+      const tasks = level.riverBottles ? riverCount() : state.miniTasks.filter(m => m.done).length;
+      const taskTotal = level.riverBottles?.length || level.miniTask?.count;
       $('hud-level-badge').textContent = level.num;
       $('hud-level-name').textContent = level.name;
       $('mission').classList.toggle('ready', ready);
@@ -2798,10 +2785,11 @@
       $('task-waste').hidden = ready;
       $('task-waste-text').textContent = count + '/' + state.wasteItems.length;
       $('task-waste').classList.toggle('done', count === state.wasteItems.length);
-      $('task-mini').hidden = ready || !level.miniTask;
-      if (level.miniTask) {
-        $('task-mini').textContent = level.miniTask.icon + ' ' + tasks + '/' + level.miniTask.count;
-        $('task-mini').classList.toggle('done', tasks === level.miniTask.count);
+      $('task-mini').hidden = ready || !taskTotal;
+      if (taskTotal) {
+        const label = level.riverBottles ? 'Dere' : level.miniTask.icon;
+        $('task-mini').textContent = label + ' ' + tasks + '/' + taskTotal;
+        $('task-mini').classList.toggle('done', tasks === taskTotal);
       }
       $('hud-score').textContent = state.score.toLocaleString('tr-TR');
       const pct = Math.min(100, Math.round(6 + state.targetEnvProgress * 18.8));
@@ -2832,6 +2820,9 @@
       state.totalTrees += info.treeShare;
 
       audio.pickup(item.type);
+      if (item.shore && riverCount() === LEVELS[state.levelIdx].riverBottles.length) {
+        showToast('Deredeki tüm şişeleri topladın!');
+      }
       spawnFloatText(item.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)),
         bonus ? `+${pts} ${info.label}! 🔥` : `+${pts} ${info.label}`,
         '#fff0a8'
@@ -2868,13 +2859,7 @@
       audio.miniTask(task.type);
       spawnBurst(task.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)), 0x4ade80, 14);
 
-      if (task.type === 'valve') {
-        spawnFloatText(task.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0)), '+50 💧 Su Açıldı!', '#7dd3fc');
-        task.mesh.userData.ring.material.color.setHex(0x38bdf8);
-        task.mesh.userData.ring.material.opacity = 0.25;
-        task.mesh.userData.permanentSpin = 'valve';
-        permanentDecorGroup.add(task.mesh);
-      } else if (task.type === 'sapling') {
+      if (task.type === 'sapling') {
         spawnFloatText(task.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0)), '+50 🌱 Fidan Dikildi!', '#86efac');
         const sap = new THREE.Group();
         const st = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 1.0, 6), barkMat);
@@ -3006,7 +2991,7 @@
     const canControl = () => state.mode === 'playing' && !paused();
 
     function goTo(point) {
-      const route = planner.findPath(player.position, point);
+      const route = planner.findPath(player.position, point.shore || point);
       if (!route.length) {
         showToast('Yol kapalı. Yakın bir nokta seç.');
         return;
@@ -3033,7 +3018,14 @@
         hoverTip.textContent = obj.userData.label || obj.userData.miniLabel;
       }
       if (!move) return;
-      if (obj) return goTo(obj.position);
+      if (obj) return goTo(obj.userData.shore || obj.position);
+      // A fingertip can land inside the ring without hitting the thin bottle mesh.
+      if (LEVELS[state.levelIdx].riverBottles) {
+        const water = raycaster.intersectObject(waterMesh)[0]?.point;
+        const bottle = water && state.wasteItems.find(w => w.shore && !w.collected &&
+          Math.hypot(w.x - water.x, w.z - water.z) < 1);
+        if (bottle) return goTo(bottle);
+      }
       if (raycaster.intersectObject(hubGroup).some(hit => hit.object !== beacon)) return goTo(hubTarget());
       // Intersect the actual sloping ground instead of projecting onto sea level.
       const pt = raycaster.intersectObject(terrain)[0]?.point;
@@ -3273,8 +3265,8 @@
         if (w.collected) return;
         const wx = toX(w.x), wy = toY(w.z);
         minimapCtx.beginPath();
-        minimapCtx.arc(wx, wy, 6.7, 0, Math.PI * 2);
-        minimapCtx.fillStyle = WASTE_TYPES[w.type].color;
+        minimapCtx.arc(wx, wy, w.shore ? 8.5 : 6.7, 0, Math.PI * 2);
+        minimapCtx.fillStyle = w.shore ? '#ffdc32' : WASTE_TYPES[w.type].color;
         minimapCtx.fill();
         minimapCtx.strokeStyle = 'rgba(0,0,0,0.65)';
         minimapCtx.lineWidth = 1.4;
@@ -3404,8 +3396,11 @@
       $('map-title').textContent = lvl.name;
       const remaining = state.miniTasks.filter(m => !m.done).length;
       const ready = isLevelReadyToDeposit();
+      const cleaning = lvl.riverBottles && riverCount() < lvl.riverBottles.length;
       $('map-goal').textContent = ready ? 'Atıkları yeşil merkeze götür.'
+        : cleaning ? 'Şişeleri kıyıdan topla.'
         : remaining ? '◆ ' + lvl.miniTask.label + ' · Kalan ' + remaining : 'Kalan atıklar';
+      $('map-tip').textContent = cleaning ? 'Deredeki sarı noktalara dokun.' : 'Gitmek istediğin yere dokun.';
       $('btn-nearest').querySelector('span').textContent = ready ? 'Merkeze git' : 'En yakın hedefe git';
       $('cat-pills').replaceChildren();
       for (const type of Object.keys(lvl.counts)) {
@@ -3525,7 +3520,7 @@
 
       lerpColor(A.groundTint, B.groundTint, t, terrainMat.color);
       lerpColor(A.riverColor, B.riverColor, t, waterMat.color);
-      waterMesh.position.y = lerpNum(A.riverLevel, B.riverLevel, t);
+      waterMesh.position.y = currentMap.riverLevel ?? lerpNum(A.riverLevel, B.riverLevel, t);
       waterMat.opacity = lerpNum(A.riverOpacity, B.riverOpacity, t);
 
       const fScale = lerpNum(A.foliageScale, B.foliageScale, t);
@@ -3643,7 +3638,7 @@
         tr.userData.canopy.rotation.z = Math.sin(elapsed * 1.2 + tr.userData.phase) * sw;
       });
 
-      // Permanent eco-props (saplings grow, valves & wind turbines spin!)
+      // Permanent eco-props (saplings grow and wind turbines spin)
       permanentDecorGroup.children.forEach(obj => {
         if (obj.userData.growTarget && obj.scale.x < obj.userData.growTarget) {
           const s = Math.min(obj.userData.growTarget, obj.scale.x + dt * 2.4);
@@ -3651,9 +3646,6 @@
         }
         if (obj.userData.permanentSpin === 'turbine' && obj.userData.rotor) {
           obj.userData.rotor.rotation.z -= dt * 2.8;
-        }
-        if (obj.userData.permanentSpin === 'valve' && obj.userData.animPart) {
-          obj.userData.animPart.rotation.y += dt * 0.7;
         }
       });
 
@@ -3712,7 +3704,9 @@
         if (w.collected) return;
         const p = w.mesh.userData.phase;
         w.mesh.userData.halo.scale.setScalar(1 + Math.sin(elapsed * 3.0 + p) * 0.1);
-        if (w.type === 'glass' || w.type === 'metal') {
+        if (w.shore) {
+          w.mesh.position.y = waterMesh.position.y + .035 * Math.sin(elapsed * 2 + p);
+        } else if (w.type === 'glass' || w.type === 'metal') {
           w.mesh.rotation.y += dt * 0.25;
         }
       });
@@ -3722,9 +3716,6 @@
         if (m.done) return;
         if (m.mesh.userData.ring) {
           m.mesh.userData.ring.scale.setScalar(1 + Math.sin(elapsed * 3.6) * 0.12);
-        }
-        if (m.mesh.userData.animPart) {
-          m.mesh.userData.animPart.rotation.y = Math.sin(elapsed * 1.5) * 0.25;
         }
       });
 

@@ -2,7 +2,7 @@
 
 // Bump this identifier whenever any file in ASSETS changes. Deploy those files
 // together, then sw.js, so every install receives a complete release.
-const RELEASE = '1.3.0-1';
+const RELEASE = '1.3.1-1';
 const SCOPE = self.registration.scope;
 const CACHE_PREFIX = `ekovadi:${encodeURIComponent(SCOPE)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE}`;
