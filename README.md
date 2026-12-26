@@ -20,10 +20,12 @@ Three.js ile tek dosya (`index.html`) olarak geliştirilmiş, tarayıcıda doğr
 > **Not:** Three.js `cdn.jsdelivr.net` üzerinden yüklendiği için internet bağlantısı gerekir. Yerel bilgisayarda doğrudan `index.html` dosyasına çift tıklayarak da modern tarayıcılarda (Chrome, Edge, Firefox) oynayabilirsiniz.
 
 ## 🎮 Oynanış ve Kontroller
-- **Fare ile tıkla / basılı tut:** Karakterini istediğin yöne hareket ettir.
-- **Fare tekerleği:** Yakınlaştır / uzaklaştır.
-- **İsteğe bağlı klavye:** `WASD` veya Ok tuşları.
+- **Bilgisayar:** Fare ile tıkla / basılı tut (isteğe bağlı `WASD` / Ok tuşları, tekerlek ile yakınlaştır).
+- **Mobil / Tablet:** Sağ alttaki sanal **joystick** ile karakterini kolayca yönlendir.
+- **Akarsu & Köprüler:** Akarsuyun içinden doğrudan geçilemez; karşı yakaya geçmek için **ahşap köprüleri** kullan.
+- **Minimap:** Sol alttaki yuvarlak haritada kalan atık noktaları (türüne göre renkli), ek görev elmasları, köprüler, akarsu ve geri dönüşüm merkezi anlık görünür.
 - **Geri Dönüşüm:** Tüm atıkları ve o levelin ek görevlerini bitirdiğinde, parlayan ışık sütunuyla işaretlenen **Geri Dönüşüm Noktasına** git; çöpler Sıfır Atık renklerine göre kendi kutularına uçar.
+- **Her Levelde Farklı Harita:** Her bölümde akarsu kıvrımı, köprü konumları, geri dönüşüm merkezi yeri ve çevre yapıları (kütükler/variller → su kuyuları → ahşap kamelya → güneş kubbesi/pergola → eko-yaşam pavyonu) değişir.
 
 ## 🌍 5 Level ve Ekosistem Dönüşümü
 

@@ -652,11 +652,107 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* Minimap (Bottom-Left) */
+    #minimap-wrap {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      width: 138px;
+      height: 138px;
+      border-radius: 50%;
+      background: rgba(12, 24, 20, 0.78);
+      border: 2px solid rgba(94, 242, 181, 0.42);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), inset 0 0 14px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 23;
+      overflow: hidden;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    #minimap-wrap.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    #minimap {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #minimap-label {
+      position: absolute;
+      bottom: 5px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(225, 250, 238, 0.85);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Mobile Virtual Joystick (Bottom-Right) */
+    #joystick-zone {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: rgba(16, 30, 26, 0.54);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 18px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 28;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      pointer-events: auto;
+    }
+
+    body.has-touch #joystick-zone {
+      display: flex;
+    }
+
+    @media (pointer: coarse), (max-width: 900px) {
+      #joystick-zone {
+        display: flex;
+      }
+    }
+
+    #joystick-zone.hidden {
+      display: none !important;
+    }
+
+    #joystick-knob {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 32%, #7ef7c5, #1ea870 72%, #0e6f4a);
+      border: 2px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
     @media (max-width: 640px) {
-      .hud-top { flex-direction: column; align-items: stretch; }
+      .hud-top { flex-direction: column; align-items: stretch; gap: 8px; }
       .hud-right { justify-content: space-between; }
       .stat-panel { flex: 1; min-width: 0; }
       .card { padding: 22px 18px 20px; }
+      #minimap-wrap { width: 102px; height: 102px; left: 10px; bottom: 10px; }
+      #joystick-zone { width: 108px; height: 108px; right: 12px; bottom: 12px; }
+      #joystick-knob { width: 46px; height: 46px; }
+      .backpack-bar { font-size: 11.5px; padding: 6px 11px; margin-bottom: 104px; }
+      .nudge-banner { font-size: 12px; padding: 7px 13px; }
+      .glass-panel { padding: 9px 11px; border-radius: 14px; }
     }
   </style>
 </head>
@@ -667,6 +763,13 @@
   <div id="hover-tip"></div>
   <div id="edge-indicator"></div>
   <div id="level-toast"></div>
+  <div id="minimap-wrap" class="hidden">
+    <canvas id="minimap" width="276" height="276"></canvas>
+    <div id="minimap-label">Harita</div>
+  </div>
+  <div id="joystick-zone" class="hidden" aria-label="Yönlendirme joysticki">
+    <div id="joystick-knob"></div>
+  </div>
 
   <!-- In-Game HUD -->
   <div id="hud" class="hidden">
@@ -741,9 +844,9 @@
         <span class="pill"><span class="dot" style="color:#f43f5e;background:#f43f5e"></span>E-Atık (Lv.4+)</span>
       </div>
       <div class="hint-box">
-        🖱️ <strong>Fare ile tıkla veya basılı tutarak</strong> karakterini yönlendir.<br/>
-        Çöpleri topla, doğayı iyileştiren ek görevleri tamamla ve her level sonunda <strong>Geri Dönüşüm Noktasına</strong> bırak.<br/>
-        Gri ve kurak ormanı Level 5’te <strong>yemyeşil ve masmavi gökyüzlü</strong> bir yaşam alanına dönüştür!
+        🖱️ <strong>Fare ile tıkla/sürükle</strong> • 📱 Mobilde <strong>joystick</strong> ile yönlendir.<br/>
+        Çöpleri topla, akarsuyun karşısına <strong>ahşap köprülerden</strong> geç ve her level sonunda <strong>Geri Dönüşüm Noktasına</strong> bırak.<br/>
+        Sol alttaki <strong>minimap</strong> görev noktalarını gösterir; her levelde harita düzeni yenilenir!
       </div>
       <button class="btn-primary" id="btn-start">▶ OYUNA BAŞLA</button>
     </div>
@@ -787,8 +890,10 @@
         <div class="help-row"><span class="dot" style="color:#22c55e;background:#22c55e"></span><strong>Cam (Yeşil Kutu):</strong> Yeşil/kehribar şişe, cam kavanoz (+20 puan)</div>
         <div class="help-row"><span class="dot" style="color:#eab308;background:#eab308"></span><strong>Plastik (Sarı Kutu):</strong> Su şişesi, plastik bardak (+15 puan)</div>
         <div class="help-row"><span class="dot" style="color:#f43f5e;background:#f43f5e"></span><strong>E-Atık (Kırmızı Kutu):</strong> Devre kartı, pil (+25 puan)</div>
-        <div class="help-row">🖱️ <strong>Kontrol:</strong> Fareyle tıkla veya sürükle (isteğe bağlı WASD / Ok tuşları, tekerlek ile yakınlaştır).</div>
-        <div class="help-row">♻ <strong>Geri Dönüşüm:</strong> Tüm atıkları ve ek görevleri bitirince kuzeydeki merkeze giderek ayrıştır.</div>
+        <div class="help-row">🖱️ <strong>Kontrol:</strong> Fareyle tıkla/sürükle, mobilde sağ alttaki joystick (veya WASD / Ok tuşları, tekerlek ile yakınlaştır).</div>
+        <div class="help-row">🌉 <strong>Akarsu:</strong> Sudan doğrudan geçilemez; karşı yakaya geçmek için ahşap köprüleri kullan.</div>
+        <div class="help-row">🗺️ <strong>Minimap:</strong> Sol alttaki haritada kalan atık noktaları, köprüler ve geri dönüşüm merkezi görünür.</div>
+        <div class="help-row">♻ <strong>Geri Dönüşüm:</strong> Tüm atıkları ve ek görevleri bitirince merkeze giderek ayrıştır.</div>
       </div>
       <div style="text-align:center;">
         <button class="btn-primary" id="btn-close-help" style="padding:11px 28px;font-size:15px;">Oyuna Dön</button>
@@ -948,20 +1053,94 @@
     ];
 
     // =========================================================================
-    // 2. MATHEMATICAL TERRAIN & RIVER LAYOUT (Single source of truth)
+    // 2. MATHEMATICAL TERRAIN, RIVER & PER-LEVEL MAP CONFIGS
     // =========================================================================
     const WORLD_RADIUS = 23.5;
     const ISLAND_RADIUS = 27.5;
-    const HUB_POS = new THREE.Vector2(3.6, -9.2);
+    const HUB_POS = new THREE.Vector2(4.8, -9.5);
     const HUB_RADIUS = 4.6;
-    const BRIDGE_ZS = [-6.2, 6.2];
-    const STEPPING_Z = 0.2;
+
+    const MAP_CONFIGS = [
+      {
+        // Level 1: Kurak kanyon deresi (west-center curve)
+        seed: 4219,
+        hub: [5.4, -9.5],
+        spawn: [8.4, 9.6],
+        bridgeZs: [-6.0, 6.2],
+        rc: (z) => Math.sin(z * 0.125) * 4.5 - 2.0,
+        hw: (z) => 2.15 + Math.sin(z * 0.24 + 0.9) * 0.3,
+        hillPhase: 0.0,
+        hillAmp: 0.42,
+        treeCount: 28,
+        landmark: 'dry',
+        label: 'Kuru Vadi'
+      },
+      {
+        // Level 2: S-kıvrımlı su kanalı (east-center bend, hub on west!)
+        seed: 7311,
+        hub: [-7.2, -8.5],
+        spawn: [-7.6, 9.2],
+        bridgeZs: [-7.5, 5.4],
+        rc: (z) => Math.cos(z * 0.13) * 5.0 + 1.4,
+        hw: (z) => 2.35 + Math.sin(z * 0.2) * 0.25,
+        hillPhase: 1.4,
+        hillAmp: 0.5,
+        treeCount: 26,
+        landmark: 'water',
+        label: 'Su Kemeri'
+      },
+      {
+        // Level 3: Çift kıvrımlı çayır deresi (central winding, hub on east!)
+        seed: 9157,
+        hub: [8.2, -6.2],
+        spawn: [-8.6, 8.8],
+        bridgeZs: [-6.8, 7.2],
+        rc: (z) => Math.sin(z * 0.17 + 0.8) * 5.4,
+        hw: (z) => 2.25 + Math.cos(z * 0.22) * 0.28,
+        hillPhase: 2.7,
+        hillAmp: 0.46,
+        treeCount: 32,
+        landmark: 'meadow',
+        label: 'Yeşil Çayır'
+      },
+      {
+        // Level 4: Çapraz eko-kanal (diagonal sleek stream, hub on west!)
+        seed: 12043,
+        hub: [-8.4, -7.8],
+        spawn: [8.6, 7.8],
+        bridgeZs: [-5.8, 6.6],
+        rc: (z) => z * -0.22 + Math.sin(z * 0.16) * 2.8,
+        hw: (z) => 2.4 + Math.sin(z * 0.3) * 0.22,
+        hillPhase: 3.9,
+        hillAmp: 0.38,
+        treeCount: 27,
+        landmark: 'tech',
+        label: 'Güneş Kampüsü'
+      },
+      {
+        // Level 5: Geniş turkuaz lagün-dere (central oasis lagoon!)
+        seed: 15887,
+        hub: [8.6, -8.8],
+        spawn: [-8.2, 9.0],
+        bridgeZs: [-6.8, 6.8],
+        rc: (z) => Math.sin(z * 0.11) * 4.0 + 0.4,
+        hw: (z) => 2.75 + Math.sin(z * 0.18) * 0.4,
+        hillPhase: 5.1,
+        hillAmp: 0.44,
+        treeCount: 30,
+        landmark: 'oasis',
+        label: 'Dirençli Vaha'
+      }
+    ];
+
+    let currentMap = MAP_CONFIGS[0];
+    let BRIDGE_ZS = currentMap.bridgeZs.slice();
 
     function riverCenterX(z) {
-      return Math.sin(z * 0.125) * 4.6 - 2.0;
+      return currentMap.rc(z);
     }
     function riverHalfWidth(z) {
-      return 2.15 + Math.sin(z * 0.24 + 0.9) * 0.3;
+      return currentMap.hw(z);
     }
     function smoothstep(edge0, edge1, x) {
       const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -969,9 +1148,10 @@
     }
     function terrainHeight(x, z) {
       const r = Math.hypot(x, z);
-      // Gentle natural rolling terrain
-      let h = Math.sin(x * 0.13) * Math.cos(z * 0.11) * 0.42
-            + Math.sin((x + z) * 0.09) * 0.22
+      const ph = currentMap.hillPhase;
+      const amp = currentMap.hillAmp;
+      let h = Math.sin(x * 0.13 + ph) * Math.cos(z * 0.11 - ph * 0.5) * amp
+            + Math.sin((x + z) * 0.09 + ph) * 0.22
             + Math.cos(x * 0.23 - z * 0.17) * 0.1;
 
       // Flatten Recycling Hub plaza smoothly
@@ -984,7 +1164,7 @@
       const rw = riverHalfWidth(z);
       const dr = Math.abs(x - rc);
       const carve = 1 - smoothstep(rw * 0.58, rw * 1.48, dr);
-      h -= carve * 1.25;
+      h -= carve * 1.32;
 
       // Slight rim bevel near island edge
       if (r > WORLD_RADIUS - 1.5) {
@@ -993,23 +1173,57 @@
       }
       return h;
     }
-    function walkableHeight(x, z) {
-      // Raise smoothly over bridges
+    function isOnBridge(x, z, halfWidthMargin = 0.0) {
       for (const bz of BRIDGE_ZS) {
         const rc = riverCenterX(bz);
-        const rw = riverHalfWidth(bz) + 1.5;
-        if (Math.abs(z - bz) < 1.35 && Math.abs(x - rc) < rw) {
-          return 0.48;
+        const rw = riverHalfWidth(bz) + 1.55 + halfWidthMargin;
+        if (Math.abs(z - bz) < 1.24 && Math.abs(x - rc) < rw) {
+          return true;
         }
       }
-      // Stepping stones
-      if (Math.abs(z - STEPPING_Z) < 1.1 && Math.abs(x - riverCenterX(STEPPING_Z)) < riverHalfWidth(STEPPING_Z) + 0.8) {
-        return Math.max(terrainHeight(x, z), -0.18);
+      return false;
+    }
+    function walkableHeight(x, z) {
+      if (isOnBridge(x, z, 0.05)) {
+        return 0.48;
       }
-      return Math.max(terrainHeight(x, z), -0.35);
+      return Math.max(terrainHeight(x, z), -0.18);
     }
     function isInsideRiver(x, z, margin = 0) {
       return Math.abs(x - riverCenterX(z)) < riverHalfWidth(z) + margin;
+    }
+    function resolveRiverBlock(nx, nz, prevX, prevZ) {
+      const wasOnBridge = isOnBridge(prevX, prevZ, 0.1);
+      // Check if staying inside any bridge deck along its length
+      for (const bz of BRIDGE_ZS) {
+        const rc = riverCenterX(bz);
+        const rw = riverHalfWidth(bz) + 1.55;
+        if (Math.abs(prevZ - bz) < 1.28 && Math.abs(prevX - rc) < rw) {
+          // While over the water portion of the bridge, keep player inside side railings!
+          if (Math.abs(nx - rc) < riverHalfWidth(bz) + 0.36) {
+            if (Math.abs(nz - bz) > 0.88) {
+              return { x: nx, z: bz + Math.sign(nz - bz) * 0.88, blocked: true };
+            }
+          }
+          if (Math.abs(nz - bz) < 1.24 && Math.abs(nx - rc) < rw + 0.4) {
+            return { x: nx, z: nz, blocked: false };
+          }
+        }
+      }
+      if (isOnBridge(nx, nz)) {
+        return { x: nx, z: nz, blocked: false };
+      }
+      const rc = riverCenterX(nz);
+      const hw = riverHalfWidth(nz) + 0.38;
+      const dx = nx - rc;
+      if (Math.abs(dx) < hw) {
+        // Keep player on whichever side of the stream they came from — NO crossing water!
+        const prevSide = (prevX - riverCenterX(prevZ)) >= 0 ? 1 : -1;
+        // If somehow transitioning right near bridge edge, stay dry on bank
+        const safeSide = wasOnBridge ? (dx >= 0 ? 1 : -1) : prevSide;
+        return { x: rc + safeSide * hw, z: nz, blocked: true };
+      }
+      return { x: nx, z: nz, blocked: false };
     }
 
     // =========================================================================
@@ -2051,35 +2265,13 @@
     }
 
     // =========================================================================
-    // 7. WORLD BUILDING: TERRAIN, RIVER, BRIDGES, TREES, MOUNTAINS, CLOUDS
+    // 7. WORLD BUILDING: DYNAMIC PER-LEVEL TERRAIN, RIVER, BRIDGES, LANDMARKS
     // =========================================================================
-    // Island Terrain
     const terrainGeo = new THREE.PlaneGeometry(ISLAND_RADIUS * 2.08, ISLAND_RADIUS * 2.08, 72, 72);
     terrainGeo.rotateX(-Math.PI / 2);
-    const tPos = terrainGeo.attributes.position;
-    const tColors = new Float32Array(tPos.count * 3);
-    for (let i = 0; i < tPos.count; i++) {
-      const x = tPos.getX(i), z = tPos.getZ(i);
-      const r = Math.hypot(x, z);
-      if (r > ISLAND_RADIUS) {
-        const ang = Math.atan2(z, x);
-        const cx = Math.cos(ang) * ISLAND_RADIUS;
-        const cz = Math.sin(ang) * ISLAND_RADIUS;
-        tPos.setXYZ(i, cx, -1.9, cz);
-      } else {
-        tPos.setY(i, terrainHeight(x, z));
-      }
-      // Slight river bed vertex darkening for visual depth
-      const rc = riverCenterX(z);
-      const dr = Math.abs(x - rc);
-      const rw = riverHalfWidth(z);
-      const shade = dr < rw * 1.1 ? 0.72 : (r > WORLD_RADIUS ? 0.85 : 1.0);
-      tColors[i * 3] = shade;
-      tColors[i * 3 + 1] = shade;
-      tColors[i * 3 + 2] = shade;
-    }
+    const tBasePos = Float32Array.from(terrainGeo.attributes.position.array);
+    const tColors = new Float32Array(terrainGeo.attributes.position.count * 3);
     terrainGeo.setAttribute('color', new THREE.BufferAttribute(tColors, 3));
-    terrainGeo.computeVertexNormals();
 
     const terrainMat = new THREE.MeshStandardMaterial({
       color: ENV_KEYS[0].groundTint,
@@ -2099,16 +2291,13 @@
     skirt.position.y = -4.9;
     scene.add(skirt);
 
-    // River Water Plane (shaped dynamically along river curve)
-    const waterGeo = new THREE.PlaneGeometry(5.6, ISLAND_RADIUS * 1.98, 12, 48);
+    // River Water Plane (re-shaped dynamically per level!)
+    const waterGeo = new THREE.PlaneGeometry(1.0, ISLAND_RADIUS * 1.98, 12, 52);
     waterGeo.rotateX(-Math.PI / 2);
-    const wPos = waterGeo.attributes.position;
-    for (let i = 0; i < wPos.count; i++) {
-      const z = wPos.getZ(i);
-      const x = wPos.getX(i) + riverCenterX(z);
-      wPos.setX(i, x);
+    const wBaseU = new Float32Array(waterGeo.attributes.position.count);
+    for (let i = 0; i < wBaseU.length; i++) {
+      wBaseU[i] = waterGeo.attributes.position.getX(i); // -0.5..+0.5
     }
-    waterGeo.computeVertexNormals();
     const waterMat = new THREE.MeshPhysicalMaterial({
       color: ENV_KEYS[0].riverColor,
       map: TEX.water,
@@ -2125,7 +2314,7 @@
     waterMesh.receiveShadow = true;
     scene.add(waterMesh);
 
-    // Distant Scenic Mountain Silhouettes surrounding the horizon (low enough to reveal blue sky!)
+    // Distant Scenic Mountain Silhouettes surrounding the horizon
     const mountains = [];
     const mountainMat = new THREE.MeshStandardMaterial({ color: ENV_KEYS[0].mountainColor, roughness: 0.96, flatShading: true });
     for (let i = 0; i < 16; i++) {
@@ -2168,50 +2357,33 @@
       clouds.push(c);
     }
 
-    // Wooden Footbridges & Stepping Stones
+    // Shared materials & dynamic per-level containers
     const bridgeMat = new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.85 });
     const postMat = new THREE.MeshStandardMaterial({ color: 0x5c4028, roughness: 0.92 });
-    BRIDGE_ZS.forEach((bz) => {
-      const rc = riverCenterX(bz);
-      const rw = riverHalfWidth(bz) * 2 + 2.4;
-      const br = new THREE.Group();
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.22, 2.3), bridgeMat);
-      deck.position.y = 0.35;
-      deck.receiveShadow = true;
-      deck.castShadow = true;
-      br.add(deck);
-      for (const side of [-1, 1]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.1, 0.1), postMat);
-        rail.position.set(0, 1.05, side * 1.05);
-        br.add(rail);
-        for (let px = -rw / 2 + 0.3; px <= rw / 2 - 0.2; px += rw / 3) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.9, 0.14), postMat);
-          post.position.set(px, 0.72, side * 1.05);
-          post.castShadow = true;
-          br.add(post);
-        }
-      }
-      br.position.set(rc, 0, bz);
-      scene.add(br);
-    });
-    // Stepping stones across middle of river
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8a8c89, roughness: 0.9, flatShading: true });
-    const sRC = riverCenterX(STEPPING_Z);
-    for (let i = -2; i <= 2; i++) {
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.34, 7), stoneMat);
-      st.position.set(sRC + i * 0.92, -0.34, STEPPING_Z + (i % 2) * 0.22);
-      st.receiveShadow = true;
-      st.castShadow = true;
-      scene.add(st);
-    }
-
-    // Colliders list for smooth obstacle sliding
-    const colliders = []; // { x, z, r }
-
-    // Trees (bare dry twisted trunks that sprout vibrant multi-layered green canopies!)
     const barkMat = new THREE.MeshStandardMaterial({ color: ENV_KEYS[0].barkColor, roughness: 0.95 });
     const foliageMat = new THREE.MeshStandardMaterial({ color: ENV_KEYS[0].foliageColor, roughness: 0.82, flatShading: true });
-    const trees = [];
+    const bushMat = new THREE.MeshStandardMaterial({ color: 0x3b8c3b, roughness: 0.85, flatShading: true });
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x7c7d7a, roughness: 0.92, flatShading: true });
+    const lilyMat = new THREE.MeshStandardMaterial({ color: 0x2e9c4a, roughness: 0.6 });
+    const lotusMat = new THREE.MeshStandardMaterial({ color: 0xffb3c6, roughness: 0.45 });
+    const flowerPalette = [0xffde59, 0xffffff, 0xff8fab, 0x90e0ef, 0xc77dff];
+
+    const worldDecorGroup = new THREE.Group();
+    scene.add(worldDecorGroup);
+
+    const colliders = []; // { x, z, r }
+    let trees = [];
+    let bushes = [];
+    let flowers = [];
+    let lilies = [];
+
+    function makeSeededRand(s) {
+      let seed = s;
+      return () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+    }
 
     function createTree(x, z, scale = 1.0, isPine = false) {
       const g = new THREE.Group();
@@ -2225,7 +2397,6 @@
       trunk.receiveShadow = true;
       g.add(trunk);
 
-      // Bare dry branches (visible in early grey levels!)
       const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.13, 1.35, 5), barkMat);
       b1.position.set(0.36, 2.25, 0.12);
       b1.rotation.z = -0.75;
@@ -2241,7 +2412,6 @@
       b3.rotation.x = -0.6;
       g.add(b1, b2, b3);
 
-      // Lush foliage group (scales from 0.001 -> 1.12 as forest heals!)
       const canopy = new THREE.Group();
       canopy.position.y = 2.65;
       if (isPine) {
@@ -2272,112 +2442,346 @@
       g.add(canopy);
       g.userData.canopy = canopy;
       g.userData.phase = Math.random() * Math.PI * 2;
-      scene.add(g);
+      worldDecorGroup.add(g);
       trees.push(g);
       colliders.push({ x, z, r: 0.72 * scale });
     }
 
-    // Place scenic forest ring + interior groves (keeping center, hub, bridges, and river clear)
-    let seed = 4219;
-    function rand() {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    }
-    const treePositions = [];
-    for (let i = 0; i < 160 && treePositions.length < 30; i++) {
-      const ang = rand() * Math.PI * 2;
-      const rad = i < 90 ? 15.5 + rand() * 6.5 : 6.0 + rand() * 14.0;
-      const x = Math.cos(ang) * rad;
-      const z = Math.sin(ang) * rad;
-      if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + 2.4) continue;
-      if (isInsideRiver(x, z, 2.0)) continue;
-      if (BRIDGE_ZS.some(bz => Math.abs(z - bz) < 2.6 && Math.abs(x - riverCenterX(bz)) < 5.5)) continue;
-      if (Math.hypot(x, z - 8.5) < 3.6) continue; // player spawn clear
-      if (treePositions.some(p => Math.hypot(p.x - x, p.z - z) < 3.4)) continue;
-      treePositions.push({ x, z });
-      createTree(x, z, 0.88 + rand() * 0.45, rand() > 0.48);
-    }
-
-    // Bushes & Wildflowers (bloom magically as levels progress!)
-    const bushes = [];
-    const bushMat = new THREE.MeshStandardMaterial({ color: 0x3b8c3b, roughness: 0.85, flatShading: true });
-    for (let i = 0; i < 28; i++) {
-      const ang = rand() * Math.PI * 2;
-      const rad = 5.5 + rand() * 16.5;
-      const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
-      if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + 1.5) continue;
-      if (isInsideRiver(x, z, 1.3)) continue;
-      const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.58 + rand() * 0.35, 1), bushMat);
-      b.position.set(x, terrainHeight(x, z) + 0.25, z);
-      b.scale.setScalar(ENV_KEYS[0].bushScale);
-      b.castShadow = true;
-      scene.add(b);
-      bushes.push(b);
-    }
-
-    const flowers = [];
-    const flowerPalette = [0xffde59, 0xffffff, 0xff8fab, 0x90e0ef, 0xc77dff];
-    for (let i = 0; i < 55; i++) {
-      const ang = rand() * Math.PI * 2;
-      const rad = 4.0 + rand() * 17.5;
-      const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
-      if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + 1.0) continue;
-      if (isInsideRiver(x, z, 1.0)) continue;
-      const fl = new THREE.Group();
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 4), bushMat);
-      stem.position.y = 0.16;
-      const petal = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.14, 0),
-        new THREE.MeshStandardMaterial({ color: flowerPalette[i % flowerPalette.length], roughness: 0.65 })
-      );
-      petal.position.y = 0.35;
-      fl.add(stem, petal);
-      fl.position.set(x, terrainHeight(x, z), z);
-      fl.scale.setScalar(ENV_KEYS[0].flowerScale);
-      scene.add(fl);
-      flowers.push(fl);
-    }
-
-    // River Lily Pads (appear as river becomes healthy in L3-L5!)
-    const lilies = [];
-    const lilyMat = new THREE.MeshStandardMaterial({ color: 0x2e9c4a, roughness: 0.6 });
-    const lotusMat = new THREE.MeshStandardMaterial({ color: 0xffb3c6, roughness: 0.45 });
-    for (let i = 0; i < 10; i++) {
-      const lz = -14 + i * 3.1;
-      const lx = riverCenterX(lz) + (i % 2 === 0 ? 0.65 : -0.65);
-      const pad = new THREE.Group();
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 12, 1, false, 0, Math.PI * 1.85), lilyMat);
-      pad.add(disc);
-      if (i % 2 === 0) {
-        const lotus = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.18, 6), lotusMat);
-        lotus.position.y = 0.08;
-        lotus.rotation.x = Math.PI;
-        pad.add(lotus);
+    function buildLandmarks(type, rand, avoidPts) {
+      function pickClear(minHub = 6.5, rMin = 6.0, rMax = 16.5) {
+        for (let i = 0; i < 80; i++) {
+          const a = rand() * Math.PI * 2;
+          const r = rMin + rand() * (rMax - rMin);
+          const x = Math.cos(a) * r, z = Math.sin(a) * r;
+          if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < minHub) continue;
+          if (isInsideRiver(x, z, 2.3)) continue;
+          if (BRIDGE_ZS.some(bz => Math.abs(z - bz) < 3.0 && Math.abs(x - riverCenterX(bz)) < 6.0)) continue;
+          if (Math.hypot(x - currentMap.spawn[0], z - currentMap.spawn[1]) < 3.6) continue;
+          if (avoidPts.some(p => Math.hypot(p.x - x, p.z - z) < 3.8)) continue;
+          avoidPts.push({ x, z });
+          return { x, z };
+        }
+        return null;
       }
-      pad.position.set(lx, ENV_KEYS[0].riverLevel + 0.05, lz);
-      pad.scale.setScalar(0.001);
-      scene.add(pad);
-      lilies.push(pad);
+
+      if (type === 'dry') {
+        // Level 1: Weathered dry tree stumps & rusty industrial barrels
+        for (let i = 0; i < 4; i++) {
+          const p = pickClear(); if (!p) continue;
+          const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.62, 0.75, 7), barkMat);
+          stump.position.set(p.x, terrainHeight(p.x, p.z) + 0.34, p.z);
+          stump.castShadow = true; stump.receiveShadow = true;
+          worldDecorGroup.add(stump);
+          colliders.push({ x: p.x, z: p.z, r: 0.68 });
+        }
+        const rustMat = new THREE.MeshStandardMaterial({ color: 0x7c4a32, roughness: 0.8, metalness: 0.35 });
+        for (let i = 0; i < 3; i++) {
+          const p = pickClear(); if (!p) continue;
+          const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.05, 14), rustMat);
+          barrel.position.set(p.x, terrainHeight(p.x, p.z) + 0.52, p.z);
+          barrel.castShadow = true;
+          worldDecorGroup.add(barrel);
+          colliders.push({ x: p.x, z: p.z, r: 0.56 });
+        }
+      } else if (type === 'water') {
+        // Level 2: Stone water cistern / well & irrigation arches
+        const stone = new THREE.MeshStandardMaterial({ color: 0x94a3a8, roughness: 0.88, flatShading: true });
+        for (let i = 0; i < 2; i++) {
+          const p = pickClear(); if (!p) continue;
+          const well = new THREE.Group();
+          well.position.set(p.x, terrainHeight(p.x, p.z), p.z);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.85, 12), stone);
+          rim.position.y = 0.42; rim.castShadow = true; rim.receiveShadow = true;
+          const pool = new THREE.Mesh(
+            new THREE.CircleGeometry(0.92, 16),
+            new THREE.MeshBasicMaterial({ color: 0x26a3c9 })
+          );
+          pool.rotation.x = -Math.PI / 2; pool.position.y = 0.86;
+          well.add(rim, pool);
+          worldDecorGroup.add(well);
+          colliders.push({ x: p.x, z: p.z, r: 1.32 });
+        }
+      } else if (type === 'meadow') {
+        // Level 3: Charming wooden gazebo + park benches
+        const p = pickClear(7.0, 5.0, 14.5);
+        if (p) {
+          const gaz = new THREE.Group();
+          gaz.position.set(p.x, terrainHeight(p.x, p.z), p.z);
+          const deck = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.2, 0.25, 8), bridgeMat);
+          deck.position.y = 0.12; deck.receiveShadow = true;
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(2.55, 1.45, 8), new THREE.MeshStandardMaterial({ color: 0x2f855a, flatShading: true }));
+          roof.position.y = 3.05; roof.castShadow = true;
+          for (let k = 0; k < 4; k++) {
+            const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 2.4, 6), postMat);
+            post.position.set(Math.cos(a) * 1.55, 1.32, Math.sin(a) * 1.55);
+            post.castShadow = true;
+            gaz.add(post);
+          }
+          gaz.add(deck, roof);
+          worldDecorGroup.add(gaz);
+          colliders.push({ x: p.x, z: p.z, r: 1.9 });
+        }
+        for (let i = 0; i < 2; i++) {
+          const bp = pickClear(); if (!bp) continue;
+          const bench = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.36, 0.62), bridgeMat);
+          bench.position.set(bp.x, terrainHeight(bp.x, bp.z) + 0.36, bp.z);
+          bench.rotation.y = rand() * Math.PI;
+          bench.castShadow = true;
+          worldDecorGroup.add(bench);
+          colliders.push({ x: bp.x, z: bp.z, r: 0.85 });
+        }
+      } else if (type === 'tech') {
+        // Level 4: Solar carport pergola & eco-research glass dome
+        const p = pickClear(7.5, 5.5, 14.5);
+        if (p) {
+          const domeG = new THREE.Group();
+          domeG.position.set(p.x, terrainHeight(p.x, p.z), p.z);
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.0, 0.5, 18), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45 }));
+          base.position.y = 0.25; base.castShadow = true; base.receiveShadow = true;
+          const glassDome = new THREE.Mesh(
+            new THREE.SphereGeometry(1.75, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+            new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.58, roughness: 0.08, clearcoat: 1.0, envMapIntensity: 1.6 })
+          );
+          glassDome.position.y = 0.5;
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(1.78, 0.08, 8, 24), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.6, roughness: 0.25 }));
+          ring.rotation.x = Math.PI / 2; ring.position.y = 0.52;
+          domeG.add(base, glassDome, ring);
+          worldDecorGroup.add(domeG);
+          colliders.push({ x: p.x, z: p.z, r: 1.95 });
+        }
+        const sp = pickClear(7.0, 5.5, 15.0);
+        if (sp) {
+          const pergola = new THREE.Group();
+          pergola.position.set(sp.x, terrainHeight(sp.x, sp.z), sp.z);
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 2.2), new THREE.MeshStandardMaterial({ map: TEX.solar, roughness: 0.25, metalness: 0.35 }));
+          panel.position.y = 2.4; panel.rotation.x = 0.25; panel.castShadow = true;
+          [-1.3, 1.3].forEach(px => {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 }));
+            post.position.set(px, 1.2, 0); post.castShadow = true; pergola.add(post);
+          });
+          pergola.add(panel);
+          worldDecorGroup.add(pergola);
+          colliders.push({ x: sp.x, z: sp.z, r: 1.35 });
+        }
+      } else if (type === 'oasis') {
+        // Level 5: Eco-living pavilion with green roof & botanical planters
+        const p = pickClear(7.5, 5.0, 14.0);
+        if (p) {
+          const pav = new THREE.Group();
+          pav.position.set(p.x, terrainHeight(p.x, p.z), p.z);
+          const floor = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.45, 0.32, 16), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 }));
+          floor.position.y = 0.16; floor.receiveShadow = true;
+          const roof = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.3, 0.45, 16), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.78 }));
+          roof.position.y = 2.85; roof.castShadow = true;
+          const topGlow = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.6 }));
+          topGlow.position.y = 3.25;
+          for (let k = 0; k < 5; k++) {
+            const a = (k / 5) * Math.PI * 2;
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
+            col.position.set(Math.cos(a) * 1.75, 1.45, Math.sin(a) * 1.75);
+            col.castShadow = true; pav.add(col);
+          }
+          pav.add(floor, roof, topGlow);
+          worldDecorGroup.add(pav);
+          colliders.push({ x: p.x, z: p.z, r: 2.15 });
+        }
+        const colors = [0xff8fab, 0xffde59, 0x72efdd];
+        for (let i = 0; i < 3; i++) {
+          const pp = pickClear(); if (!pp) continue;
+          const planter = new THREE.Group();
+          planter.position.set(pp.x, terrainHeight(pp.x, pp.z), pp.z);
+          const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.52, 0.9), bridgeMat);
+          box.position.y = 0.26; box.castShadow = true;
+          const bloom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), new THREE.MeshStandardMaterial({ color: colors[i] }));
+          bloom.position.set(-0.32, 0.72, 0);
+          const bloom2 = bloom.clone(); bloom2.position.set(0.32, 0.68, 0.08);
+          planter.add(box, bloom, bloom2);
+          worldDecorGroup.add(planter);
+          colliders.push({ x: pp.x, z: pp.z, r: 0.85 });
+        }
+      }
     }
 
-    // Rocks / Boulders
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x7c7d7a, roughness: 0.92, flatShading: true });
-    for (let i = 0; i < 14; i++) {
-      const ang = rand() * Math.PI * 2;
-      const rad = 7.5 + rand() * 14.0;
-      const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
-      if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + 1.8) continue;
-      if (isInsideRiver(x, z, 0.8)) continue;
-      if (treePositions.some(p => Math.hypot(p.x - x, p.z - z) < 2.1)) continue;
-      const rs = 0.6 + rand() * 0.55;
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), rockMat);
-      rock.position.set(x, terrainHeight(x, z) + rs * 0.3, z);
-      rock.scale.set(1.2, 0.72, 1.0);
-      rock.rotation.set(rand(), rand(), rand());
-      rock.castShadow = true;
-      rock.receiveShadow = true;
-      scene.add(rock);
-      colliders.push({ x, z, r: rs * 0.95 });
+    function buildLevelWorld(idx) {
+      currentMap = MAP_CONFIGS[idx];
+      HUB_POS.set(currentMap.hub[0], currentMap.hub[1]);
+      BRIDGE_ZS = currentMap.bridgeZs.slice();
+
+      // Update terrain geometry in-place
+      const tPos = terrainGeo.attributes.position;
+      const tCol = terrainGeo.attributes.color;
+      for (let i = 0; i < tPos.count; i++) {
+        const bx = tBasePos[i * 3];
+        const bz = tBasePos[i * 3 + 2];
+        const r = Math.hypot(bx, bz);
+        if (r > ISLAND_RADIUS) {
+          const ang = Math.atan2(bz, bx);
+          tPos.setXYZ(i, Math.cos(ang) * ISLAND_RADIUS, -1.9, Math.sin(ang) * ISLAND_RADIUS);
+        } else {
+          tPos.setXYZ(i, bx, terrainHeight(bx, bz), bz);
+        }
+        const rc = riverCenterX(bz);
+        const dr = Math.abs(bx - rc);
+        const rw = riverHalfWidth(bz);
+        const shade = dr < rw * 1.12 ? 0.70 : (r > WORLD_RADIUS ? 0.85 : 1.0);
+        tCol.setXYZ(i, shade, shade, shade);
+      }
+      tPos.needsUpdate = true;
+      tCol.needsUpdate = true;
+      terrainGeo.computeVertexNormals();
+
+      // Update river water mesh shape in-place
+      const wPos = waterGeo.attributes.position;
+      for (let i = 0; i < wPos.count; i++) {
+        const z = wPos.getZ(i);
+        const width = riverHalfWidth(z) * 2.55;
+        wPos.setX(i, riverCenterX(z) + wBaseU[i] * width);
+      }
+      wPos.needsUpdate = true;
+      waterGeo.computeVertexNormals();
+
+      // Clear previous level world props
+      while (worldDecorGroup.children.length > 0) {
+        worldDecorGroup.remove(worldDecorGroup.children[0]);
+      }
+      colliders.length = 0;
+      trees = [];
+      bushes = [];
+      flowers = [];
+      lilies = [];
+
+      // Move Recycling Hub to this level's unique plaza location
+      hubGroup.position.set(HUB_POS.x, 0.16, HUB_POS.y);
+      binWorldTargets.forEach((vec, i) => {
+        const bx = (i - 2) * 1.24;
+        vec.set(HUB_POS.x + bx, 1.65, HUB_POS.y - 1.15);
+      });
+      colliders.push({ x: HUB_POS.x - 1.8, z: HUB_POS.y - 1.15, r: 1.2 });
+      colliders.push({ x: HUB_POS.x,       z: HUB_POS.y - 1.15, r: 1.2 });
+      colliders.push({ x: HUB_POS.x + 1.8, z: HUB_POS.y - 1.15, r: 1.2 });
+
+      // Build wooden footbridges (ONLY legal crossing points over the river!)
+      BRIDGE_ZS.forEach((bz) => {
+        const rc = riverCenterX(bz);
+        const rw = riverHalfWidth(bz) * 2 + 2.9;
+        const br = new THREE.Group();
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.24, 2.5), bridgeMat);
+        deck.position.y = 0.36;
+        deck.receiveShadow = true;
+        deck.castShadow = true;
+        br.add(deck);
+        for (const side of [-1, 1]) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.11, 0.11), postMat);
+          rail.position.set(0, 1.06, side * 1.15);
+          br.add(rail);
+          for (let px = -rw / 2 + 0.3; px <= rw / 2 - 0.15; px += rw / 3) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 0.14), postMat);
+            post.position.set(px, 0.72, side * 1.15);
+            post.castShadow = true;
+            br.add(post);
+          }
+        }
+        br.position.set(rc, 0, bz);
+        worldDecorGroup.add(br);
+      });
+
+      const rand = makeSeededRand(currentMap.seed);
+      const treePositions = [];
+      for (let i = 0; i < 180 && treePositions.length < currentMap.treeCount; i++) {
+        const ang = rand() * Math.PI * 2;
+        const rad = i < 95 ? 15.2 + rand() * 6.8 : 6.2 + rand() * 14.0;
+        const x = Math.cos(ang) * rad;
+        const z = Math.sin(ang) * rad;
+        if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + 2.4) continue;
+        if (isInsideRiver(x, z, 2.1)) continue;
+        if (BRIDGE_ZS.some(bz => Math.abs(z - bz) < 2.8 && Math.abs(x - riverCenterX(bz)) < 6.0)) continue;
+        if (Math.hypot(x - currentMap.spawn[0], z - currentMap.spawn[1]) < 3.6) continue;
+        if (treePositions.some(p => Math.hypot(p.x - x, p.z - z) < 3.3)) continue;
+        treePositions.push({ x, z });
+        createTree(x, z, 0.88 + rand() * 0.45, rand() > 0.48);
+      }
+
+      // Unique thematic landmarks per level!
+      buildLandmarks(currentMap.landmark, rand, treePositions);
+
+      // Bushes
+      for (let i = 0; i < 28; i++) {
+        const ang = rand() * Math.PI * 2;
+        const rad = 5.5 + rand() * 16.5;
+        const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+        if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + 1.5) continue;
+        if (isInsideRiver(x, z, 1.4)) continue;
+        if (BRIDGE_ZS.some(bz => Math.abs(z - bz) < 2.2 && Math.abs(x - riverCenterX(bz)) < 5.0)) continue;
+        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.58 + rand() * 0.35, 1), bushMat);
+        b.position.set(x, terrainHeight(x, z) + 0.25, z);
+        b.scale.setScalar(ENV_KEYS[0].bushScale);
+        b.castShadow = true;
+        worldDecorGroup.add(b);
+        bushes.push(b);
+      }
+
+      // Wildflowers
+      for (let i = 0; i < 58; i++) {
+        const ang = rand() * Math.PI * 2;
+        const rad = 4.0 + rand() * 17.5;
+        const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+        if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + 1.0) continue;
+        if (isInsideRiver(x, z, 1.1)) continue;
+        const fl = new THREE.Group();
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 4), bushMat);
+        stem.position.y = 0.16;
+        const petal = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.14, 0),
+          new THREE.MeshStandardMaterial({ color: flowerPalette[i % flowerPalette.length], roughness: 0.65 })
+        );
+        petal.position.y = 0.35;
+        fl.add(stem, petal);
+        fl.position.set(x, terrainHeight(x, z), z);
+        fl.scale.setScalar(ENV_KEYS[0].flowerScale);
+        worldDecorGroup.add(fl);
+        flowers.push(fl);
+      }
+
+      // Lily pads along this level's river curve
+      for (let i = 0; i < 11; i++) {
+        const lz = -15 + i * 3.0;
+        if (BRIDGE_ZS.some(bz => Math.abs(lz - bz) < 2.2)) continue;
+        const lx = riverCenterX(lz) + (i % 2 === 0 ? 0.72 : -0.72);
+        const pad = new THREE.Group();
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 12, 1, false, 0, Math.PI * 1.85), lilyMat);
+        pad.add(disc);
+        if (i % 2 === 0) {
+          const lotus = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.18, 6), lotusMat);
+          lotus.position.y = 0.08;
+          lotus.rotation.x = Math.PI;
+          pad.add(lotus);
+        }
+        pad.position.set(lx, ENV_KEYS[0].riverLevel + 0.05, lz);
+        pad.scale.setScalar(0.001);
+        worldDecorGroup.add(pad);
+        lilies.push(pad);
+      }
+
+      // Rocks / Boulders
+      for (let i = 0; i < 14; i++) {
+        const ang = rand() * Math.PI * 2;
+        const rad = 7.5 + rand() * 14.0;
+        const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+        if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + 1.8) continue;
+        if (isInsideRiver(x, z, 1.0)) continue;
+        if (BRIDGE_ZS.some(bz => Math.abs(z - bz) < 2.4 && Math.abs(x - riverCenterX(bz)) < 5.0)) continue;
+        if (treePositions.some(p => Math.hypot(p.x - x, p.z - z) < 2.2)) continue;
+        const rs = 0.6 + rand() * 0.55;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), rockMat);
+        rock.position.set(x, terrainHeight(x, z) + rs * 0.3, z);
+        rock.scale.set(1.2, 0.72, 1.0);
+        rock.rotation.set(rand(), rand(), rand());
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        worldDecorGroup.add(rock);
+        colliders.push({ x, z, r: rs * 0.95 });
+      }
     }
 
     // =========================================================================
@@ -2484,10 +2888,7 @@
       binMeshes.push(bin);
       binWorldTargets.push(new THREE.Vector3(HUB_POS.x + bx, 1.65, HUB_POS.y + bz));
     });
-    // Prevent walking directly through bins
-    colliders.push({ x: HUB_POS.x - 1.8, z: HUB_POS.y - 1.15, r: 1.2 });
-    colliders.push({ x: HUB_POS.x,       z: HUB_POS.y - 1.15, r: 1.2 });
-    colliders.push({ x: HUB_POS.x + 1.8, z: HUB_POS.y - 1.15, r: 1.2 });
+    // Dynamic hub bin colliders are added inside buildLevelWorld()
 
     // =========================================================================
     // 9. PLAYER CHARACTER (Charming Articulated Eco-Volunteer + Visible Backpack!)
@@ -2661,7 +3062,10 @@
       isPointerDown: false,
       pointerNDC: new THREE.Vector2(),
       hoveredLabel: null,
-      keys: {}
+      keys: {},
+      joyX: 0,
+      joyY: 0,
+      joyActive: false
     };
 
     const wasteGroup = new THREE.Group();
@@ -2814,6 +3218,12 @@
       clearGroup(wasteGroup);
       clearGroup(miniGroup);
       clearGroup(packStack);
+      clearGroup(permanentDecorGroup);
+
+      // Rebuild terrain, river curve, bridges, Recycling Hub position & landmarks for this level!
+      buildLevelWorld(idx);
+      player.position.set(currentMap.spawn[0], walkableHeight(currentMap.spawn[0], currentMap.spawn[1]), currentMap.spawn[1]);
+      applyEnvironment(state.envProgress);
 
       const lvl = LEVELS[idx];
       const usedPts = [];
@@ -2871,7 +3281,7 @@
 
       state.targetEnvProgress = idx;
       updateHUD();
-      showToast(`LEVEL ${lvl.num}: ${lvl.name}`);
+      showToast(`LEVEL ${lvl.num}: ${lvl.name} · ${currentMap.label}`);
     }
 
     // =========================================================================
@@ -3196,6 +3606,9 @@
 
     function showVictoryScreen() {
       state.mode = 'victory';
+      minimapWrap.classList.add('hidden');
+      joyZone.classList.add('hidden');
+      resetJoystick();
       document.getElementById('vic-stats').innerHTML = `
         <div class="stat-tile"><div class="num">${state.score.toLocaleString('tr-TR')}</div><div class="lbl">Final Puanı</div></div>
         <div class="stat-tile"><div class="num">${state.totalRecycled}</div><div class="lbl">Geri Dönüştürülen Atık</div></div>
@@ -3275,11 +3688,216 @@
     window.addEventListener('keydown', (e) => { state.keys[e.code] = true; });
     window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
 
+    // Mobile Virtual Joystick Controller (Bottom-Right)
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    const minimapWrap = document.getElementById('minimap-wrap');
+    const minimapCanvas = document.getElementById('minimap');
+    const minimapCtx = minimapCanvas.getContext('2d');
+    let joyPointerId = null;
+
+    function updateJoystickFromEvent(e) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.34;
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      const dead = 0.14;
+      const nx = dx / maxR;
+      const ny = dy / maxR;
+      const mag = Math.hypot(nx, ny);
+      if (mag > dead) {
+        state.joyX = nx;
+        state.joyY = ny;
+        state.moveTarget = null;
+      } else {
+        state.joyX = 0;
+        state.joyY = 0;
+      }
+    }
+    function resetJoystick() {
+      joyPointerId = null;
+      state.joyActive = false;
+      state.joyX = 0;
+      state.joyY = 0;
+      joyKnob.style.transform = 'translate(0px, 0px)';
+    }
+    joyZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      audio.unlock();
+      document.body.classList.add('has-touch');
+      joyPointerId = e.pointerId;
+      state.joyActive = true;
+      try { joyZone.setPointerCapture(e.pointerId); } catch (_) {}
+      updateJoystickFromEvent(e);
+    });
+    joyZone.addEventListener('pointermove', (e) => {
+      if (!state.joyActive || e.pointerId !== joyPointerId) return;
+      e.stopPropagation();
+      e.preventDefault();
+      updateJoystickFromEvent(e);
+    });
+    joyZone.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.stopPropagation();
+      resetJoystick();
+    });
+    joyZone.addEventListener('pointercancel', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      resetJoystick();
+    });
+    // Auto-reveal joystick if user uses touch anywhere on a hybrid laptop/tablet
+    window.addEventListener('touchstart', () => {
+      document.body.classList.add('has-touch');
+    }, { passive: true, once: true });
+
+    // Minimap Renderer (Bottom-Left: river, bridges, hub, task dots, player arrow)
+    function drawMinimap() {
+      if (state.mode !== 'playing' && state.mode !== 'dropping') return;
+      const W = minimapCanvas.width;
+      const H = minimapCanvas.height;
+      const cx = W / 2, cy = H / 2;
+      const scale = (W * 0.46) / WORLD_RADIUS;
+      const toX = (wx) => cx + wx * scale;
+      const toY = (wz) => cy + wz * scale;
+
+      minimapCtx.clearRect(0, 0, W, H);
+      minimapCtx.save();
+      minimapCtx.beginPath();
+      minimapCtx.arc(cx, cy, W * 0.48, 0, Math.PI * 2);
+      minimapCtx.clip();
+
+      // Island background tinted smoothly by current terrain color
+      minimapCtx.fillStyle = '#' + terrainMat.color.getHexString();
+      minimapCtx.globalAlpha = 0.88;
+      minimapCtx.fillRect(0, 0, W, H);
+      minimapCtx.globalAlpha = 1.0;
+
+      // Subtle compass grid ring
+      minimapCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+      minimapCtx.lineWidth = 2;
+      minimapCtx.beginPath();
+      minimapCtx.arc(cx, cy, WORLD_RADIUS * scale, 0, Math.PI * 2);
+      minimapCtx.stroke();
+
+      // River ribbon
+      minimapCtx.beginPath();
+      for (let z = -WORLD_RADIUS - 3; z <= WORLD_RADIUS + 3; z += 1.5) {
+        const x = riverCenterX(z) - riverHalfWidth(z);
+        if (z === -WORLD_RADIUS - 3) minimapCtx.moveTo(toX(x), toY(z));
+        else minimapCtx.lineTo(toX(x), toY(z));
+      }
+      for (let z = WORLD_RADIUS + 3; z >= -WORLD_RADIUS - 3; z -= 1.5) {
+        const x = riverCenterX(z) + riverHalfWidth(z);
+        minimapCtx.lineTo(toX(x), toY(z));
+      }
+      minimapCtx.closePath();
+      minimapCtx.fillStyle = state.envProgress < 0.7 ? '#4f463d' : ('#' + waterMat.color.getHexString());
+      minimapCtx.fill();
+      minimapCtx.strokeStyle = 'rgba(255,255,255,0.22)';
+      minimapCtx.lineWidth = 1.5;
+      minimapCtx.stroke();
+
+      // Wooden bridges (clearly highlighted so players see crossing points!)
+      BRIDGE_ZS.forEach((bz) => {
+        const rc = riverCenterX(bz);
+        const bw = (riverHalfWidth(bz) * 2 + 2.6) * scale;
+        const bh = 2.6 * scale;
+        minimapCtx.fillStyle = '#c89b66';
+        minimapCtx.strokeStyle = '#4e351c';
+        minimapCtx.lineWidth = 2;
+        minimapCtx.fillRect(toX(rc) - bw / 2, toY(bz) - bh / 2, bw, bh);
+        minimapCtx.strokeRect(toX(rc) - bw / 2, toY(bz) - bh / 2, bw, bh);
+      });
+
+      // Recycling Hub plaza
+      const ready = isLevelReadyToDeposit();
+      const hx = toX(HUB_POS.x), hy = toY(HUB_POS.y);
+      if (ready) {
+        const pulse = 1 + Math.sin(elapsed * 5.5) * 0.25;
+        minimapCtx.beginPath();
+        minimapCtx.arc(hx, hy, 18 * pulse, 0, Math.PI * 2);
+        minimapCtx.fillStyle = 'rgba(47, 209, 138, 0.35)';
+        minimapCtx.fill();
+      }
+      minimapCtx.beginPath();
+      minimapCtx.arc(hx, hy, 12, 0, Math.PI * 2);
+      minimapCtx.fillStyle = '#158f63';
+      minimapCtx.fill();
+      minimapCtx.strokeStyle = '#ffffff';
+      minimapCtx.lineWidth = 2.5;
+      minimapCtx.stroke();
+      minimapCtx.fillStyle = '#ffffff';
+      minimapCtx.font = 'bold 14px sans-serif';
+      minimapCtx.textAlign = 'center';
+      minimapCtx.textBaseline = 'middle';
+      minimapCtx.fillText('♻', hx, hy + 1);
+
+      // Remaining Waste Dots (small category-colored dots)
+      state.wasteItems.forEach((w) => {
+        if (w.collected) return;
+        const wx = toX(w.x), wy = toY(w.z);
+        minimapCtx.beginPath();
+        minimapCtx.arc(wx, wy, 4.6, 0, Math.PI * 2);
+        minimapCtx.fillStyle = WASTE_TYPES[w.type].color;
+        minimapCtx.fill();
+        minimapCtx.strokeStyle = 'rgba(0,0,0,0.65)';
+        minimapCtx.lineWidth = 1.4;
+        minimapCtx.stroke();
+      });
+
+      // Mini-task Objective Markers (pulsing bright cyan/gold diamonds)
+      state.miniTasks.forEach((m) => {
+        if (m.done) return;
+        const mx = toX(m.x), my = toY(m.z);
+        const s = 7 + Math.sin(elapsed * 5.0) * 1.4;
+        minimapCtx.save();
+        minimapCtx.translate(mx, my);
+        minimapCtx.rotate(Math.PI / 4);
+        minimapCtx.fillStyle = m.type === 'solar' ? '#fde047' : '#38bdf8';
+        minimapCtx.strokeStyle = '#072219';
+        minimapCtx.lineWidth = 2;
+        minimapCtx.fillRect(-s / 2, -s / 2, s, s);
+        minimapCtx.strokeRect(-s / 2, -s / 2, s, s);
+        minimapCtx.restore();
+      });
+
+      // Player Directional Triangle
+      const px = toX(player.position.x), py = toY(player.position.z);
+      minimapCtx.save();
+      minimapCtx.translate(px, py);
+      minimapCtx.rotate(-player.rotation.y + Math.PI);
+      minimapCtx.beginPath();
+      minimapCtx.moveTo(0, -10);
+      minimapCtx.lineTo(7, 7);
+      minimapCtx.lineTo(0, 4);
+      minimapCtx.lineTo(-7, 7);
+      minimapCtx.closePath();
+      minimapCtx.fillStyle = '#ffffff';
+      minimapCtx.strokeStyle = '#082017';
+      minimapCtx.lineWidth = 2.2;
+      minimapCtx.fill();
+      minimapCtx.stroke();
+      minimapCtx.restore();
+
+      minimapCtx.restore();
+    }
+
     // UI Button Listeners
     document.getElementById('btn-start').addEventListener('click', () => {
       audio.unlock();
       document.getElementById('start-overlay').classList.add('hidden');
       document.getElementById('hud').classList.remove('hidden');
+      minimapWrap.classList.remove('hidden');
+      joyZone.classList.remove('hidden');
       state.mode = 'playing';
       loadLevel(0);
     });
@@ -3292,6 +3910,8 @@
 
     document.getElementById('btn-replay').addEventListener('click', () => {
       document.getElementById('victory-overlay').classList.add('hidden');
+      minimapWrap.classList.remove('hidden');
+      joyZone.classList.remove('hidden');
       clearGroup(permanentDecorGroup);
       state.score = 0;
       state.totalRecycled = 0;
@@ -3300,7 +3920,6 @@
       state.totalTrees = 0;
       state.envProgress = 0;
       state.targetEnvProgress = 0;
-      player.position.set(0, walkableHeight(0, 8.5), 8.5);
       state.mode = 'playing';
       loadLevel(0);
     });
@@ -3462,12 +4081,14 @@
     // =========================================================================
     const clock = new THREE.Clock();
     let elapsed = 0;
+    let riverHintCooldown = 0;
 
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, clock.getDelta());
       elapsed += dt;
       dropNoticeCooldown = Math.max(0, dropNoticeCooldown - dt);
+      riverHintCooldown = Math.max(0, riverHintCooldown - dt);
 
       // Smooth environment evolution lerp
       state.envProgress += (state.targetEnvProgress - state.envProgress) * Math.min(1, dt * 1.45);
@@ -3607,16 +4228,24 @@
         }
       }
 
-      // Player Movement (Mouse click/hold + optional WASD / Arrow Keys)
+      // Player Movement (Joystick + Mouse click/hold + optional WASD / Arrow Keys)
       let moving = false;
       if (state.mode === 'playing') {
         let vx = 0, vz = 0;
+        let speedScale = 1.0;
         if (state.keys['KeyW'] || state.keys['ArrowUp']) vz -= 1;
         if (state.keys['KeyS'] || state.keys['ArrowDown']) vz += 1;
         if (state.keys['KeyA'] || state.keys['ArrowLeft']) vx -= 1;
         if (state.keys['KeyD'] || state.keys['ArrowRight']) vx += 1;
 
-        if (vx !== 0 || vz !== 0) {
+        if (state.joyX !== 0 || state.joyY !== 0) {
+          const jlen = Math.hypot(state.joyX, state.joyY);
+          vx = state.joyX / jlen;
+          vz = state.joyY / jlen;
+          speedScale = Math.max(0.35, Math.min(1, jlen));
+          state.moveTarget = null;
+          moving = true;
+        } else if (vx !== 0 || vz !== 0) {
           const len = Math.hypot(vx, vz);
           vx /= len; vz /= len;
           state.moveTarget = null;
@@ -3633,10 +4262,21 @@
           }
         }
 
-        const speed = 7.6;
+        const speed = 7.6 * speedScale;
         if (moving) {
-          let nx = player.position.x + vx * speed * dt;
-          let nz = player.position.z + vz * speed * dt;
+          const prevX = player.position.x;
+          const prevZ = player.position.z;
+          let nx = prevX + vx * speed * dt;
+          let nz = prevZ + vz * speed * dt;
+
+          // Strict river barrier: CANNOT cross through water, must use wooden bridges!
+          const riverRes = resolveRiverBlock(nx, nz, prevX, prevZ);
+          nx = riverRes.x;
+          nz = riverRes.z;
+          if (riverRes.blocked && riverHintCooldown <= 0 && !isOnBridge(prevX, prevZ)) {
+            spawnFloatText(player.position.clone().add(new THREE.Vector3(0, 2.5, 0)), 'Karşıya geçmek için köprüyü kullan! 🌉', '#7dd3fc');
+            riverHintCooldown = 3.2;
+          }
 
           // Soft circular collision push-out
           for (const c of colliders) {
@@ -3648,6 +4288,11 @@
               nz = c.z + (dz / d) * minD;
             }
           }
+          // Re-verify river bank after tree/rock push-out
+          const riverRes2 = resolveRiverBlock(nx, nz, prevX, prevZ);
+          nx = riverRes2.x;
+          nz = riverRes2.z;
+
           const r = Math.hypot(nx, nz);
           if (r > WORLD_RADIUS - 1.0) {
             nx *= (WORLD_RADIUS - 1.0) / r;
@@ -3743,10 +4388,13 @@
       }
 
       updateEdgeIndicator();
+      drawMinimap();
       renderer.render(scene, camera);
     }
 
     // Boot!
+    buildLevelWorld(0);
+    player.position.set(currentMap.spawn[0], walkableHeight(currentMap.spawn[0], currentMap.spawn[1]), currentMap.spawn[1]);
     applyEnvironment(0);
     document.getElementById('loading-msg').classList.add('hidden');
     animate();
