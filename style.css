@@ -303,6 +303,35 @@ body:has(#hud:not(.hidden) #mission.ready) #level-toast { top: auto; bottom: cal
   .float-text, #level-toast { font-size: 12px; padding: 4px 10px }
 }
 
+/* Keep the same view unobstructed while the world changes. */
+#impact {
+  position: fixed; inset: 0; color: white; display: flex; flex-direction: column;
+  justify-content: space-between; padding: var(--top) var(--right) var(--bottom) var(--left);
+  background: linear-gradient(transparent 53%, #082c2745 68%, #062b28f5);
+}
+.impact-top { display: flex; align-items: center; justify-content: space-between; font-weight: 900 }
+.impact-top > * {
+  padding: 9px 16px; font-size: 15px; background: var(--glass); border: var(--line);
+  border-radius: 28px; box-shadow: var(--shadow);
+}
+#impact-stage { color: var(--lime) }
+.impact-caption {
+  align-self: center; margin-top: auto; text-align: center; max-width: 36rem; text-wrap: balance;
+  padding-bottom: clamp(10px, 3vh, 30px); text-shadow: 0 2px 5px #03201e;
+}
+.impact-caption h2 { font-size: clamp(22px, min(6vw, 5vh), 42px); color: #fffbdb }
+.impact-caption p:not(:empty) { margin-top: 6px; font-size: clamp(15px, 2.4vh, 20px) }
+.impact-track { align-self: center; width: min(70%, 360px); border-radius: 4px; background: #ffffff45; overflow: hidden }
+#impact-progress { height: 4px; background: var(--lime); transform-origin: left }
+@media (max-height: 560px) {
+  #impact { background: linear-gradient(transparent 50%, #062b28ef) }
+  .impact-caption { padding-bottom: 8px }
+  .impact-caption p:not(:empty) { margin-top: 2px; font-size: 14px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .impact-track { visibility: hidden }
+}
+
 /* Dialogs use browser focus management, safe scrolling and a shared paper palette. */
 dialog {
   margin: auto; padding: 0; width: min(480px, calc(100% - var(--left) - var(--right)));
@@ -341,6 +370,28 @@ h3 { font-size: 17px; font-weight: 900 }
 .num { font-size: 22px; font-weight: 900 }
 .eco-fact, .next-preview { font-size: 15px; text-wrap: pretty }
 .next-preview { color: #23755a; font-weight: 900 }
+@media (max-height: 600px) {
+  .result .card { padding: 12px 14px; gap: 7px }
+  .result .kicker { padding: 0 }
+  .result .stat-tile { padding: 6px; font-size: 12px }
+  .result .primary { padding: 6px 18px; min-height: 46px; font-size: 17px }
+  .result .eco-fact, .result .next-preview { font-size: 14px }
+}
+@media (min-width: 500px) and (max-height: 600px) {
+  dialog.result { width: min(720px, calc(100% - var(--left) - var(--right))) }
+  .result .card { grid-template-columns: 1fr 1fr; align-items: center; gap: 5px 12px }
+  .result .card > :not(button) { grid-column: 1 / -1 }
+  .result .stats-grid { grid-template-columns: repeat(4, 1fr) }
+  .result .primary { justify-self: end }
+  .result .secondary { justify-self: start }
+}
+@media (max-height: 480px) {
+  .result .card { gap: 5px; padding-block: 10px }
+  .result h2 { font-size: 20px }
+  .result .num { font-size: 19px }
+  .result .stat-tile { padding: 4px }
+  .result .eco-fact, .result .next-preview { font-size: 13px }
+}
 @media (orientation: portrait) and (max-height: 580px) {
   #map-overlay .card { padding-block: 12px; gap: 6px }
   #map-overlay section { gap: 4px }

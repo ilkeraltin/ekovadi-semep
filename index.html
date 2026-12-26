@@ -219,7 +219,19 @@
       <small id="help-version"></small>
     </form>
   </dialog>
-  <dialog id="level-overlay" aria-labelledby="lv-title">
+  <section id="impact" aria-label="Vadideki değişim" hidden>
+    <div class="impact-top">
+      <span id="impact-stage"></span>
+      <button id="impact-skip">Geç<svg><use href="#next"/></svg></button>
+    </div>
+    <div class="impact-caption" role="status" aria-atomic="true">
+      <h2 id="impact-title"></h2>
+      <p id="impact-detail"></p>
+    </div>
+    <div class="impact-track"><div id="impact-progress"></div></div>
+  </section>
+
+  <dialog id="level-overlay" class="result" aria-labelledby="lv-title">
     <div class="card">
       <div class="kicker" id="lv-badge"></div>
       <h2 id="lv-title"></h2>
@@ -227,15 +239,17 @@
       <p class="eco-fact" id="lv-fact"></p>
       <p class="next-preview" id="lv-next-preview"></p>
       <button class="primary" id="btn-next-level">Sonraki bölüm<svg><use href="#next"/></svg></button>
+      <button class="secondary" data-rewatch><svg><use href="#redo"/></svg>Değişimi tekrar izle</button>
     </div>
   </dialog>
-  <dialog id="victory-overlay" aria-labelledby="vic-title">
+  <dialog id="victory-overlay" class="result" aria-labelledby="vic-title">
     <div class="card">
       <div class="kicker">5 bölüm tamamlandı</div>
       <h2 id="vic-title">Vadiye hayat verdin!</h2>
       <div class="stats-grid" id="vic-stats"></div>
-      <p class="eco-fact">Tüm atıkları ayrıştırdın, suyu arıttın, fidanları diktin ve temiz enerjiyi devreye aldın. Gökyüzü yeniden masmavi!</p>
+      <p class="eco-fact">Çayırı ve dereyi temizledin, 5 fidan diktin. Artık 4 sensör nemi ölçüyor, 3 türbin rüzgârdan elektrik üretiyor.</p>
       <button class="primary" id="btn-replay"><svg><use href="#redo"/></svg>Yeniden oyna</button>
+      <button class="secondary" data-rewatch><svg><use href="#redo"/></svg>Değişimi tekrar izle</button>
     </div>
   </dialog>
 
@@ -244,7 +258,7 @@
   <script>
     'use strict';
     const $ = id => document.getElementById(id);
-    const APP_VERSION = 'v1.4.0';
+    const APP_VERSION = 'v1.5.0';
     $('start-version').textContent = APP_VERSION;
     $('help-version').textContent = APP_VERSION + ' · UNESCO-SEMEP';
     const loadingTimer = setTimeout(() => {
@@ -269,7 +283,7 @@
         counts: { paper: 8, metal: 6, glass: 6 },
         miniTask: null,
         doneTitle: 'İlk Adım Atıldı!',
-        fact: '<strong>Metal ve Enerji:</strong> 1 alüminyum içecek kutusu geri dönüştürüldüğünde, bir televizyonu yaklaşık 3 saat çalıştıracak kadar enerji tasarrufu sağlanır.',
+        fact: '<strong>Çayır temizlendi.</strong> Ayrıştırdığın kâğıt, cam ve metalden yeni ürünler yapılabilir.',
         nextPreview: '2. bölümde kıyıdan 5 plastik şişe toplayarak dereyi temizle.'
       },
       {
@@ -279,7 +293,7 @@
         riverBottles: RIVER_BOTTLES,
         miniTask: null,
         doneTitle: 'Dereyi Plastiklerden Temizledin!',
-        fact: '<strong>Temiz dereler</strong> · Plastik atıklar akıntıyla denize taşınabilir. Topladığın şişelerin denize ulaşmasını önledin.',
+        fact: '<strong>Temiz dere.</strong> Kıyıdan aldığın 5 plastik şişenin akıntıyla denize taşınmasını önledin.',
         nextPreview: '3. bölümde 5 fidan dikerek ormanı yeşert.'
       },
       {
@@ -288,7 +302,7 @@
         counts: { paper: 7, metal: 7, glass: 6, plastic: 8 },
         miniTask: { type: 'sapling', count: 5, label: 'Fidan Dik', icon: '🌱' },
         doneTitle: 'Orman Canlanıyor!',
-        fact: '<strong>Ekosistem ve Cam:</strong> Cam sonsuz kez kalite kaybetmeden geri dönüştürülebilir; doğaya bırakıldığında yok olması binlerce yılı bulabilir.',
+        fact: '<strong>5 fidan diktin.</strong> Büyüdüklerinde kuşlara yuva, toprağa gölge sağlayacaklar.',
         nextPreview: '4. bölümde elektronik atıkları topla ve 4 güneş sensörünü aç.'
       },
       {
@@ -297,7 +311,7 @@
         counts: { paper: 7, metal: 7, glass: 6, plastic: 7, ewaste: 5 },
         miniTask: { type: 'solar', count: 4, label: 'Güneş Sensörü Aç', icon: '☀️' },
         doneTitle: 'Akıllı Vadi Devrede!',
-        fact: '<strong>Teknoloji Çözümleri:</strong> Güneş enerjili akıllı su ve nem sensörleri, tarım ve kentlerde su tüketimini %30’a kadar azaltabilir.',
+        fact: '<strong>4 sensörü açtın.</strong> Toprağın nemini ölçerek yalnızca gerektiğinde sulama yapabilirsin.',
         nextPreview: 'Son bölümde 3 rüzgâr türbinini çalıştır.'
       },
       {
@@ -314,7 +328,7 @@
     // 6 keyframes: 0 (dry L1 start) -> 1 (end L1) -> 2 (end L2) -> 3 (end L3) -> 4 (end L4) -> 5 (blue sky L5 complete!)
     const ENV_KEYS = [
       { // 0: Parched valley, bare branches and ochre leaves
-        skyTop: 0x739bb5, skyMid: 0xffdaa1, skyBot: 0xf3bd83,
+        skyTop: 0x528dd3, skyMid: 0xffdaa1, skyBot: 0xf3bd83,
         fogColor: 0xd6ac87, fogNear: 30, fogFar: 92,
         sunColor: 0xffe6bc, sunIntensity: 1.4, sunDisc: 0xebe2d4, sunStrength: 0.16,
         hemiSky: 0xfff3cf, hemiGround: 0x856544, hemiInt: 0.82,
@@ -322,13 +336,13 @@
         riverLevel: -1.35, riverColor: 0x4f493f, riverOpacity: 0.0,
         foliageScale: 0.53, foliageColor: 0xce7b2c,
         bushScale: 0.001, flowerScale: 0.001,
-        cloudColor: 0x9e9a94, cloudOpacity: 0.72,
+        cloudColor: 0x9e9a94,
         barkColor: 0x794329, mountainColor: 0x967668,
         dustOpacity: 0.55, birdVis: 0.0, butterflyVis: 0.0, lilyVis: 0.0,
         exposure: 0.96
       },
       { // 1: Water begins to return
-        skyTop: 0x618ba7, skyMid: 0xafd6d9, skyBot: 0xffe6bb,
+        skyTop: 0x348bd0, skyMid: 0xafd6d9, skyBot: 0xffe6bb,
         fogColor: 0xc0c6b5, fogNear: 36, fogFar: 105,
         sunColor: 0xffecc8, sunIntensity: 1.46, sunDisc: 0xf7e8c8, sunStrength: 0.28,
         hemiSky: 0xb1b8b8, hemiGround: 0x575243, hemiInt: 0.70,
@@ -336,7 +350,7 @@
         riverLevel: -0.69, riverColor: 0x36aec0, riverOpacity: 0.74,
         foliageScale: 0.7, foliageColor: 0xb5ab3c,
         bushScale: 0.32, flowerScale: 0.32,
-        cloudColor: 0xc2c3be, cloudOpacity: 0.74,
+        cloudColor: 0xc2c3be,
         barkColor: 0x774c32, mountainColor: 0x6c7474,
         dustOpacity: 0.30, birdVis: 0.0, butterflyVis: 0.0, lilyVis: 0.0,
         exposure: 1.00
@@ -350,7 +364,7 @@
         riverLevel: -0.58, riverColor: 0x20b2ca, riverOpacity: 0.88,
         foliageScale: 0.78, foliageColor: 0x76a839,
         bushScale: 0.56, flowerScale: 0.58,
-        cloudColor: 0xdce5e8, cloudOpacity: 0.80,
+        cloudColor: 0xdce5e8,
         barkColor: 0x65503e, mountainColor: 0x69808a,
         dustOpacity: 0.08, birdVis: 0.25, butterflyVis: 0.0, lilyVis: 0.2,
         exposure: 1.03
@@ -364,7 +378,7 @@
         riverLevel: -0.42, riverColor: 0x26a3c9, riverOpacity: 0.86,
         foliageScale: 0.82, foliageColor: 0x5aaa35,
         bushScale: 0.80, flowerScale: 0.65,
-        cloudColor: 0xf1f6fa, cloudOpacity: 0.88,
+        cloudColor: 0xf1f6fa,
         barkColor: 0x6c5139, mountainColor: 0x5f859b,
         dustOpacity: 0.0, birdVis: 0.65, butterflyVis: 0.45, lilyVis: 0.65,
         exposure: 1.07
@@ -378,7 +392,7 @@
         riverLevel: -0.34, riverColor: 0x1bb2e0, riverOpacity: 0.90,
         foliageScale: 0.96, foliageColor: 0x35a13d,
         bushScale: 0.95, flowerScale: 0.90,
-        cloudColor: 0xffffff, cloudOpacity: 0.93,
+        cloudColor: 0xffffff,
         barkColor: 0x6f5036, mountainColor: 0x5589ab,
         dustOpacity: 0.0, birdVis: 0.9, butterflyVis: 0.85, lilyVis: 0.95,
         exposure: 1.10
@@ -392,7 +406,7 @@
         riverLevel: -0.30, riverColor: 0x14bee8, riverOpacity: 0.92,
         foliageScale: 1.12, foliageColor: 0x2fb344,
         bushScale: 1.1, flowerScale: 1.15,
-        cloudColor: 0xffffff, cloudOpacity: 0.96,
+        cloudColor: 0xffffff,
         barkColor: 0x735134, mountainColor: 0x4d90b8,
         dustOpacity: 0.0, birdVis: 1.0, butterflyVis: 1.0, lilyVis: 1.0,
         exposure: 1.14
@@ -403,7 +417,6 @@
     // 2. MATHEMATICAL TERRAIN, RIVER & PER-LEVEL MAP CONFIGS
     // =========================================================================
     const WORLD_RADIUS = 23.5;
-    const ISLAND_RADIUS = 27.5;
     const HUB_POS = new THREE.Vector2(4.8, -9.5);
     const HUB_RADIUS = 4.6;
 
@@ -516,11 +529,12 @@
       const carve = 1 - smoothstep(rw * 0.58, rw * 1.48, dr);
       h -= carve * (currentMap.riverDepth ?? 1.32);
 
-      // Slight rim bevel near island edge
-      if (r > WORLD_RADIUS - 1.5) {
-        const edge = smoothstep(WORLD_RADIUS - 1.5, ISLAND_RADIUS, r);
-        h -= edge * 0.7;
-      }
+      // The walkable map ends at the treeline. Let the river wind between
+      // rolling hills beyond it, disappearing behind the far bank.
+      const upland = smoothstep(WORLD_RADIUS, 54, r);
+      const valley = 1 - smoothstep(44, 62, r);
+      h += upland * (5 + 2.2 * Math.sin(x * .15 + ph) + 1.5 * Math.sin(z * .26 + x * .1))
+        * (1 - valley * (1 - smoothstep(rw, rw + 10, dr)));
       return h;
     }
     function isOnBridge(x, z, halfWidthMargin = 0.0) {
@@ -610,7 +624,7 @@
       // Native playback also works in folders where file:// fetch is restricted.
       syncMusic() {
         const play = this.musicEnabled && !this.muted && !document.hidden && !paused() &&
-          (state.mode === 'playing' || state.mode === 'dropping');
+          (state.mode === 'playing' || state.mode === 'dropping' || state.mode === 'impact');
         if (!this.ctx || location.protocol === 'file:') {
           if (play) this.theme.play().catch(() => {});
           else this.theme.pause();
@@ -1181,7 +1195,7 @@
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog(ENV_KEYS[0].fogColor, ENV_KEYS[0].fogNear, ENV_KEYS[0].fogFar);
 
-    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 280);
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.5, 280);
     let camZoom = 1.0;
 
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1236,7 +1250,7 @@
       uTopColor: { value: new THREE.Color(ENV_KEYS[0].skyTop) },
       uMidColor: { value: new THREE.Color(ENV_KEYS[0].skyMid) },
       uBotColor: { value: new THREE.Color(ENV_KEYS[0].skyBot) },
-      uSunDir: { value: new THREE.Vector3(-0.35, 0.32, -0.88).normalize() },
+      uSunDir: { value: new THREE.Vector3(-.118, .20, -1).normalize() },
       uSunColor: { value: new THREE.Color(ENV_KEYS[0].sunDisc) },
       uSunStrength: { value: ENV_KEYS[0].sunStrength }
     };
@@ -1263,22 +1277,25 @@
           uniform float uSunStrength;
           varying vec3 vDir;
           void main() {
-            float y = vDir.y;
+            float y = normalize(vDir).y;
             vec3 col = y > 0.0
-              ? mix(uMidColor, uTopColor, pow(clamp(y, 0.0, 1.0), 0.72))
+              ? mix(uMidColor, uTopColor, pow(clamp(y * 3.2, 0.0, 1.0), 0.8))
               : mix(uMidColor, uBotColor, clamp(-y * 2.5, 0.0, 1.0));
             float horizonBand = exp(-abs(y - 0.01) * 9.0);
             col = mix(col, uBotColor, horizonBand * 0.55);
             float sunDot = max(dot(normalize(vDir), uSunDir), 0.0);
-            float halo = pow(sunDot, 12.0) * 0.36 * uSunStrength;
-            float disc = smoothstep(0.9965, 0.9985, sunDot) * 1.15 * uSunStrength;
+            float halo = pow(sunDot, 56.0) * (0.25 + 0.32 * uSunStrength);
+            float disc = smoothstep(0.99945, 0.99956, sunDot) * 1.2;
             col += uSunColor * (halo + disc);
             gl_FragColor = vec4(col, 1.0);
+            #include <colorspace_fragment>
           }
         `
       })
     );
-    scene.add(skyDome);
+    const horizon = new THREE.Group();
+    horizon.add(skyDome);
+    scene.add(horizon);
 
     // Lighting
     const hemiLight = new THREE.HemisphereLight(ENV_KEYS[0].hemiSky, ENV_KEYS[0].hemiGround, ENV_KEYS[0].hemiInt);
@@ -1676,9 +1693,16 @@
     // =========================================================================
     // 7. WORLD BUILDING: DYNAMIC PER-LEVEL TERRAIN, RIVER, BRIDGES, LANDMARKS
     // =========================================================================
-    const terrainGeo = new THREE.PlaneGeometry(ISLAND_RADIUS * 2.08, ISLAND_RADIUS * 2.08, 72, 72);
+    const terrainGeo = new THREE.PlaneGeometry(72, 72, 90, 90);
     terrainGeo.rotateX(-Math.PI / 2);
-    const tBasePos = Float32Array.from(terrainGeo.attributes.position.array);
+    // Preserve fine sampling in the play area and stretch the outer rows only.
+    const extend = v => v + Math.sign(v) * Math.max(0, Math.abs(v) - 24) ** 2 * .8;
+    const { position: ground, uv: groundUV } = terrainGeo.attributes;
+    for (let i = 0; i < ground.count; i++) {
+      const x = extend(ground.getX(i)), z = extend(ground.getZ(i));
+      ground.setXYZ(i, x, 0, z);
+      groundUV.setXY(i, x / 57, -z / 57);
+    }
     const tColors = new Float32Array(terrainGeo.attributes.position.count * 3);
     terrainGeo.setAttribute('color', new THREE.BufferAttribute(tColors, 3));
 
@@ -1694,15 +1718,7 @@
     terrain.receiveShadow = true;
     scene.add(terrain);
 
-    // Floating Earth/Rock Under-skirt so island looks like a gorgeous museum diorama!
-    const skirtGeo = new THREE.CylinderGeometry(ISLAND_RADIUS * 0.995, ISLAND_RADIUS * 0.62, 6.8, 40, 1, true);
-    const skirtMat = new THREE.MeshStandardMaterial({ color: 0x5c4c3f, roughness: 0.96, flatShading: true });
-    const skirt = new THREE.Mesh(skirtGeo, skirtMat);
-    skirt.position.y = -4.9;
-    scene.add(skirt);
-
-    // River Water Plane (re-shaped dynamically per level!)
-    const waterGeo = new THREE.PlaneGeometry(1.0, ISLAND_RADIUS * 1.98, 12, 52);
+    const waterGeo = new THREE.PlaneGeometry(1, 136, 12, 136);
     waterGeo.rotateX(-Math.PI / 2);
     const wBaseU = new Float32Array(waterGeo.attributes.position.count);
     for (let i = 0; i < wBaseU.length; i++) {
@@ -1724,46 +1740,114 @@
     waterMesh.receiveShadow = true;
     scene.add(waterMesh);
 
-    // Distant Scenic Mountain Silhouettes surrounding the horizon
-    const mountains = [];
-    const mountainMat = new THREE.MeshStandardMaterial({ color: ENV_KEYS[0].mountainColor, roughness: 0.96, flatShading: true });
-    for (let i = 0; i < 16; i++) {
-      const ang = (i / 16) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
-      const dist = 58 + Math.random() * 20;
-      const h = 11 + Math.random() * 14;
-      const rad = 12 + Math.random() * 10;
-      const m = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 7), mountainMat);
-      m.position.set(Math.cos(ang) * dist, h * 0.42 - 9.0, Math.sin(ang) * dist);
-      m.rotation.y = Math.random() * Math.PI;
-      scene.add(m);
-      mountains.push(m);
+    // Two continuous, faceted ridgelines share the sky's vanishing point.
+    // Fog already blends the real foothills into the base of these peaks.
+    function addRange(radius, high) {
+      const rand = makeSeededRand(radius);
+      const vertices = [], colors = [];
+      const n = 144;
+      const ridge = [];
+      for (let i = 0; i < n; i++) {
+        const a = i * Math.PI * 2 / n;
+        const h = high
+          ? .061 + .044 * Math.sin(11*a + .48) + .019 * Math.sin(26*a) + rand() * .025
+          : .001 + .033 * Math.sin(9*a - 2) + rand() * .02;
+        ridge.push(new THREE.Vector3(Math.sin(a), h, -Math.cos(a)).multiplyScalar(radius));
+      }
+      const face = (a, b, c, light, snow = false) => {
+        const top = new THREE.Color(snow ? 0xfffcfc : high ? 0xabc9e6 : 0x72acbd).multiplyScalar(light);
+        const mist = new THREE.Color(high ? 0xf3ede7 : 0xc9e7de);
+        for (const v of [a,b,c]) {
+          vertices.push(v.x, v.y, v.z);
+          const tint = top.clone().lerp(mist, smoothstep(.05, -.14, v.y / radius) * .78);
+          colors.push(tint.r, tint.g, tint.b);
+        }
+      };
+      const foot = (v, i) => v.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0),
+        .055 * Math.cos(11 * i * Math.PI * 2 / n + .48)).setY(-radius * .135);
+      for (let i = 0; i < n; i++) {
+        const a = ridge[i], b = ridge[(i + 1) % n];
+        const c = foot(a,i), d = foot(b,i+1);
+        const light = a.y < b.y ? 1.12 : .81;
+        if (high && Math.max(a.y, b.y) > radius * .115) {
+          const [peak, slope] = a.y < b.y ? [b,a] : [a,b];
+          const line = peak.clone().lerp(slope, Math.min(.95, 3.5 / Math.abs(a.y - b.y)));
+          const end = peak.clone().lerp(c, .11 + rand() * .08);
+          face(peak, line, end, light, true);
+          face(slope, line, end, light);
+          face(slope, c, end, light);
+        } else {
+          face(a, b, c, light);
+        }
+        face(b, d, c, .96);
+        const low = v => v.clone().setY(-48);
+        face(c, d, low(c), .96);
+        face(d, low(c), low(d), .96);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide,
+        fog: false, toneMapped: false });
+      horizon.add(new THREE.Mesh(geo, mat));
+      return mat;
+    }
+    const mountainMat = addRange(126, true);
+    const foothillMat = addRange(92, false);
+
+    // One instanced forest outside the playable meadow, with gaps for the river.
+    function plantForest() {
+      const rand = makeSeededRand(currentMap.seed + 380);
+      const firs = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 6),
+        new THREE.MeshStandardMaterial({flatShading: true}), 1200);
+      const tree = new THREE.Object3D();
+      const color = new THREE.Color();
+      let count = 0;
+      for (let i = 0; i < 600; i++) {
+        const a = rand() * 2 * Math.PI, r = 26 + rand() * 36;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        if (z > 0 || Math.abs(x - riverCenterX(z)) < riverHalfWidth(z) + 2) continue;
+        const h = 2.3 + rand() * 3.6, y = terrainHeight(x, z) - .41;
+        color.setHex(rand() > .55 ? 0x558763 : 0x417964).multiplyScalar(.74 + rand() * .5);
+        for (const tier of [0, 1]) {
+          tree.scale.set(h * (.28 - tier * .055), h * .77, h * (.28 - tier * .055));
+          tree.position.set(x, y + h * (.38 + tier * .38), z);
+          tree.updateMatrix();
+          firs.setMatrixAt(count, tree.matrix);
+          firs.setColorAt(count++, color);
+        }
+      }
+      firs.count = count;
+      worldDecorGroup.add(firs);
     }
 
     // Fluffy Clouds floating around the sky
     const clouds = [];
-    const cloudMat = new THREE.MeshStandardMaterial({
-      color: ENV_KEYS[0].cloudColor,
-      roughness: 0.95,
-      transparent: true,
-      opacity: ENV_KEYS[0].cloudOpacity
-    });
+    const cloudMat = new THREE.MeshBasicMaterial({vertexColors: true, toneMapped: false, fog: false});
     for (let i = 0; i < 11; i++) {
       const c = new THREE.Group();
       const puffs = 3 + Math.floor(Math.random() * 3);
       for (let p = 0; p < puffs; p++) {
         const s = 2.0 + Math.random() * 1.9;
         const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), cloudMat);
+        const pos = puff.geometry.attributes.position;
+        const tint = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3);
+        for (let j = 0; j < pos.count; j++) {
+          const f = smoothstep(-s, s * .4, pos.getY(j));
+          tint.setXYZ(j, .70 + f * .30, .78 + f * .22, .84 + f * .16);
+        }
+        puff.geometry.setAttribute('color', tint);
         puff.position.set((p - (puffs - 1) / 2) * 2.4, Math.random() * 0.9, (Math.random() - 0.5) * 1.6);
         puff.scale.y = 0.62;
         c.add(puff);
       }
       const ang = (i / 11) * Math.PI * 2;
-      const dist = 34 + Math.random() * 26;
-      c.position.set(Math.cos(ang) * dist, 15 + Math.random() * 11, Math.sin(ang) * dist);
+      const dist = 64 + Math.random() * 10;
+      c.position.set(Math.cos(ang) * dist, 10 + Math.random() * 3, Math.sin(ang) * dist);
       c.userData.ang = ang;
       c.userData.dist = dist;
-      c.userData.speed = 0.015 + Math.random() * 0.018;
-      scene.add(c);
+      c.userData.speed = 0.003 + Math.random() * 0.004;
+      horizon.add(c);
       clouds.push(c);
     }
 
@@ -1783,6 +1867,33 @@
     scene.add(worldDecorGroup);
 
     const colliders = []; // { x, z, r }
+    // Only these roofs and devices have their own opaque materials. Keep
+    // objective meshes clickable even when they overlap the explorer.
+    const foreground = [];
+    function registerForeground(root, halfWidth, reach, floor) {
+      const materials = new Set();
+      root.traverse(obj => {
+        if (obj.isMesh && obj !== floor && !obj.material.transparent) materials.add(obj.material);
+      });
+      foreground.push({ root, halfWidth, reach, materials, faded: false });
+    }
+
+    function revealExplorer() {
+      for (const prop of foreground) {
+        const dx = prop.root.position.x - player.position.x;
+        const dz = prop.root.position.z - player.position.z;
+        const faded = !impact && Math.abs(dx) < prop.halfWidth && dz > -.4 && dz < prop.reach;
+        if (faded === prop.faded) continue;
+        prop.faded = faded;
+        for (const mat of prop.materials) {
+          mat.opacity = faded ? .22 : 1;
+          mat.transparent = faded;
+          mat.depthWrite = !faded;
+          mat.needsUpdate = true;
+        }
+      }
+    }
+
     let trees = [];
     let bushes = [];
     let flowers = [];
@@ -1922,14 +2033,16 @@
           deck.position.y = 0.12; deck.receiveShadow = true;
           const roof = new THREE.Mesh(new THREE.ConeGeometry(2.55, 1.45, 8), new THREE.MeshStandardMaterial({ color: 0x2f855a, flatShading: true }));
           roof.position.y = 3.05; roof.castShadow = true;
+          const gazeboPostMat = postMat.clone();
           for (let k = 0; k < 4; k++) {
             const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 2.4, 6), postMat);
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 2.4, 6), gazeboPostMat);
             post.position.set(Math.cos(a) * 1.55, 1.32, Math.sin(a) * 1.55);
             post.castShadow = true;
             gaz.add(post);
           }
           gaz.add(deck, roof);
+          registerForeground(gaz, 3, 7, deck);
           worldDecorGroup.add(gaz);
           colliders.push({ x: p.x, z: p.z, r: 1.9 });
         }
@@ -1972,6 +2085,7 @@
             post.position.set(px, 1.2, 0); post.castShadow = true; pergola.add(post);
           });
           pergola.add(panel);
+          registerForeground(pergola, 2.1, 5);
           worldDecorGroup.add(pergola);
           colliders.push({ x: sp.x, z: sp.z, r: 1.35 });
         }
@@ -1994,6 +2108,7 @@
             col.castShadow = true; pav.add(col);
           }
           pav.add(floor, roof, topGlow);
+          registerForeground(pav, 3.1, 7, floor);
           worldDecorGroup.add(pav);
           colliders.push({ x: p.x, z: p.z, r: 2.15 });
         }
@@ -2134,28 +2249,23 @@
       const tPos = terrainGeo.attributes.position;
       const tCol = terrainGeo.attributes.color;
       for (let i = 0; i < tPos.count; i++) {
-        const bx = tBasePos[i * 3];
-        const bz = tBasePos[i * 3 + 2];
+        const bx = tPos.getX(i), bz = tPos.getZ(i);
         const r = Math.hypot(bx, bz);
-        if (r > ISLAND_RADIUS) {
-          const ang = Math.atan2(bz, bx);
-          tPos.setXYZ(i, Math.cos(ang) * ISLAND_RADIUS, -1.9, Math.sin(ang) * ISLAND_RADIUS);
-        } else {
-          tPos.setXYZ(i, bx, terrainHeight(bx, bz), bz);
-        }
+        tPos.setY(i, terrainHeight(bx, bz));
         const rc = riverCenterX(bz);
         const dr = Math.abs(bx - rc);
         const rw = riverHalfWidth(bz);
         const patch = meadowPatch(bx, bz);
         const light = .85 + .12 * Math.sin(bx * .42 + bz * .68) + .26 * patch;
         const bank = 1 - smoothstep(rw * .85, rw + .8, dr);
-        const edge = r > WORLD_RADIUS ? .73 : 1;
+        const edge = 1 - .28 * smoothstep(WORLD_RADIUS - 1, WORLD_RADIUS + 5, r);
         tCol.setXYZ(i, (light * (.63 + .46 * patch) + bank * .34) * edge,
           (light - bank * .27) * edge, (1.08 - patch * .56 + bank * .25) * edge);
       }
       tPos.needsUpdate = true;
       tCol.needsUpdate = true;
       terrainGeo.computeVertexNormals();
+      terrainGeo.computeBoundingSphere();
 
       // Update river water mesh shape in-place
       const wPos = waterGeo.attributes.position;
@@ -2166,9 +2276,11 @@
       }
       wPos.needsUpdate = true;
       waterGeo.computeVertexNormals();
+      waterGeo.computeBoundingSphere();
 
       // Clear previous level world props
       clearGroup(worldDecorGroup);
+      foreground.length = 0;
       colliders.length = 0;
       trees = [];
       bushes = [];
@@ -2211,6 +2323,7 @@
       });
 
       const rand = makeSeededRand(currentMap.seed);
+      plantForest();
       buildMeadow(makeSeededRand(currentMap.seed + 11));
       addBankStones(idx);
       const treePositions = [];
@@ -2344,12 +2457,14 @@
     hubGroup.add(beacon);
 
     // Shelter pillars + Solar roof behind bins
+    const shelter = new THREE.Group();
+    hubGroup.add(shelter);
     const steelPostMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.32 });
     [-3.1, 3.1].forEach((px) => {
       const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.2, 12), steelPostMat);
       pillar.position.set(px, 1.6, -2.0);
       pillar.castShadow = true;
-      hubGroup.add(pillar);
+      shelter.add(pillar);
     });
     const roof = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.16, 2.6), new THREE.MeshStandardMaterial({
       map: TEX.solar, metalness: 0.35, roughness: 0.25
@@ -2357,7 +2472,7 @@
     roof.position.set(0, 3.25, -1.65);
     roof.rotation.x = 0.22;
     roof.castShadow = true;
-    hubGroup.add(roof);
+    shelter.add(roof);
 
     // Big Overhead Signboard
     const sign = new THREE.Mesh(
@@ -2370,7 +2485,7 @@
     );
     sign.position.set(0, 4.15, -1.9);
     sign.castShadow = true;
-    hubGroup.add(sign);
+    shelter.add(sign);
 
     // 5 Distinct Color-Coded Sıfır Atık Recycling Bins
     const binMeshes = [];
@@ -2677,7 +2792,9 @@
     const wasteGroup = new THREE.Group();
     const miniGroup = new THREE.Group();
     const permanentDecorGroup = new THREE.Group(); // planted saplings, activated solar/turbines persist!
-    scene.add(wasteGroup, miniGroup, permanentDecorGroup);
+    // Keep finished pickups and empty planting spots out of the input raycast.
+    const impactProps = new THREE.Group();
+    scene.add(wasteGroup, miniGroup, permanentDecorGroup, impactProps);
 
     function safeSpawnPoint(existing, minDist = 2.05) {
       // Keep every fallback on accessible ground, away from the player and other items.
@@ -2754,7 +2871,16 @@
           new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })
         );
         ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
-        g.add(pole, panel, led, ring);
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: TEX.glow, color: 0x70fff9, transparent: true, depthWrite: false,
+          blending: THREE.AdditiveBlending, opacity: 0
+        }));
+        glow.scale.set(1.3, 1.3, 1);
+        glow.position.copy(led.position);
+        glow.position.z += .2;
+        g.userData.glow = glow;
+        g.add(pole, panel, led, ring, glow);
+        registerForeground(g, 1.1, 2.5);
         g.userData.panel = panel;
         g.userData.led = led;
         g.userData.ring = ring;
@@ -2790,6 +2916,7 @@
         );
         ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
         g.add(tower, hub, ring);
+        registerForeground(g, 2.15, 9);
         g.userData.rotor = hub;
         g.userData.ring = ring;
       }
@@ -2818,6 +2945,8 @@
 
     let planner;
     function loadLevel(idx) {
+      impact = null;
+      player.visible = hubGroup.visible = true;
       state.levelIdx = idx;
       state.levelScoreStart = state.score;
       state.wasteItems = [];
@@ -2834,6 +2963,7 @@
       player.rotation.y = Math.PI;
       clearGroup(wasteGroup);
       clearGroup(miniGroup);
+      clearGroup(impactProps);
       clearGroup(packStack);
       clearGroup(permanentDecorGroup);
 
@@ -2980,7 +3110,7 @@
       const lvlTotal = state.wasteItems.length + state.miniTasks.length;
       const done = state.wasteItems.filter(w => w.collected).length + state.miniTasks.filter(m => m.done).length;
       const frac = lvlTotal > 0 ? done / lvlTotal : 0;
-      // Smoothly advance environment inside the level up to 85% of the transition, final pop on deposit!
+      // Show gradual change during play, then the full contrast in the film.
       state.targetEnvProgress = state.levelIdx + frac * 0.82;
     }
 
@@ -3059,8 +3189,15 @@
         height: 2.3,
         scaleEnd: 0.16,
         onDone: () => {
-          wasteGroup.remove(item.mesh);
-          disposeMeshes(item.mesh);
+          // Reuse the exact objects and positions for the before/after shot.
+          // clearGroup releases them on the next map, including after replays.
+          if (state.levelIdx === 0 || item.shore) {
+            item.mesh.visible = false;
+            impactProps.add(item.mesh);
+          } else {
+            wasteGroup.remove(item.mesh);
+            disposeMeshes(item.mesh);
+          }
           state.backpackItems.push(item.type);
           refreshBackpackVisual();
           updateHUD();
@@ -3092,12 +3229,14 @@
         sap.scale.setScalar(0.1);
         sap.userData.growTarget = 1.0;
         permanentDecorGroup.add(sap);
-        miniGroup.remove(task.mesh);
-        disposeMeshes(task.mesh);
+        task.sapling = sap;
+        task.mesh.visible = false;
+        impactProps.add(task.mesh);
       } else if (task.type === 'solar') {
         spawnFloatText(task.mesh.position.clone().add(new THREE.Vector3(0, 2.3, 0)), '+50 ☀️ Sensör Aktif!', '#fde047');
         task.mesh.userData.panel.material.color.setHex(0xffffff);
         task.mesh.userData.led.material.color.setHex(0x22d3ee);
+        task.mesh.userData.glow.material.opacity = .85;
         task.mesh.userData.ring.material.color.setHex(0x22d3ee);
         task.mesh.userData.ring.material.opacity = 0.25;
         permanentDecorGroup.add(task.mesh);
@@ -3152,22 +3291,147 @@
     }
 
     function finishDropOff() {
+      // Commit exactly once, before the film. Watching it again is visual only.
       state.score += 100;
       state.targetEnvProgress = state.levelIdx + 1;
-      state.envProgress = state.targetEnvProgress;
-      applyEnvironment(state.envProgress);
       $('level-toast').classList.remove('show');
       if (state.levelIdx === LEVELS.length - 1) {
         saveCheckpoint(null);
         audio.victory();
-        showVictoryScreen();
       } else {
         saveCheckpoint({ level: state.levelIdx + 1, score: state.score });
         audio.levelUp();
-        showLevelCompleteScreen();
       }
+      startImpact();
+    }
+
+    const IMPACT_SECONDS = 6;
+    const IMPACTS = [
+      { before: 'Çayırda atıklar vardı', after: '20 atığı ayrıştırdın',
+        detail: 'Çayır temizlendi. Kâğıt, cam ve metal yeniden kullanılabilir.',
+        height: .6, width: 6, span: 8, pitch: .36 },
+      { before: 'Derede plastik şişeler vardı', after: '5 şişeyi dereden çıkardın',
+        detail: 'Akıntı artık bu şişeleri denize taşıyamaz.',
+        height: .12, width: 8, span: 8, pitch: .54 },
+      { before: 'Toprak boştu', after: '5 fidan diktin',
+        detail: 'Fidanlar büyüdükçe kuşlara yuva, toprağa gölge olacak.',
+        height: 1.25, width: 3, span: 5.8, pitch: .14 },
+      { before: 'Nem sensörleri kapalıydı', after: '4 güneş sensörünü açtın',
+        detail: 'Artık toprağın ne zaman suya ihtiyacı olduğunu ölçebilirsin.',
+        height: 1.1, width: 3.4, span: 5.3, pitch: .24 },
+      { before: 'Türbinler duruyordu', after: '3 türbini çalıştırdın',
+        detail: 'Rüzgâr, kanatları döndürerek vadi için elektrik üretiyor.',
+        height: 2.84, width: 4.6, span: 10.6, pitch: .045 }
+    ];
+    let impact = null;
+
+    function impactSubject() {
+      const idx = state.levelIdx;
+      if (idx === 1) {
+        // Align the two bottles on the last bend in one frame.
+        const [a, b] = state.wasteItems.filter(w => w.shore).sort((a, b) => b.z - a.z);
+        return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, angle: Math.atan2(a.z - b.z, b.x - a.x) };
+      }
+      const subjects = idx ? state.miniTasks : state.wasteItems;
+      // Prefer a clear line of sight and, on the meadow, a cluster of litter.
+      function score(subject) {
+        const {x,z} = subject;
+        const nearby = subjects.filter(p => Math.abs(x - p.x) < 2.5 && Math.abs(z - p.z) < 4).length;
+        const blockers = colliders.filter(c => Math.abs(c.x - x) < c.r + 1 && c.z > z && c.z < z + 8).length;
+        return nearby * 3 - blockers * 8 - Math.hypot(x, z) / 12;
+      }
+      const best = subjects.reduce((a,b) => score(a) >= score(b) ? a : b);
+      return { x: best.x, z: best.z, angle: 0 };
+    }
+
+    function frameImpact() {
+      const {x, z, angle, shot} = impact;
+      const y = (state.levelIdx === 1 ? currentMap.riverLevel : terrainHeight(x, z)) + shot.height;
+      const span = Math.max(shot.span, shot.width / camera.aspect);
+      const range = span / (2 * Math.tan(camera.fov * Math.PI / 360));
+      const d = range * Math.cos(shot.pitch);
+      impact.distance = d;
+      camera.position.set(x + d * Math.sin(angle), y + range * Math.sin(shot.pitch), z + d * Math.cos(angle));
+      camera.lookAt(x, y, z);
+      horizon.position.copy(camera.position);
+    }
+
+    function startImpact() {
+      state.mode = 'impact';
+      const idx = state.levelIdx;
+      impact = { ...impactSubject(), shot: IMPACTS[idx], time: 0, after: null };
+      player.visible = hubGroup.visible = false;
+      $('impact').hidden = false;
+      $('impact-skip').focus({preventScroll: true});
+      frameImpact();
+      updateImpact(0);
+      applyEnvironment(state.envProgress);
       audio.syncMusic();
     }
+
+    function updateImpact(dt) {
+      const {shot} = impact;
+      const time = impact.time = Math.min(IMPACT_SECONDS, impact.time + dt);
+      const progress = reducedMotion.matches ? Number(time >= 2.4) : smoothstep(1.35, 3.65, time);
+      const after = progress >= .5;
+      if (impact.after !== after) {
+        impact.after = after;
+        $('impact-stage').textContent = (state.levelIdx + 1) + '. bölüm · ' + (after ? 'Sonra' : 'Önce');
+        $('impact-title').textContent = after ? shot.after : shot.before;
+        $('impact-detail').textContent = after ? shot.detail : '';
+      }
+      $('impact-progress').style.transform = 'scaleX(' + time / IMPACT_SECONDS + ')';
+      state.envProgress = state.levelIdx + progress;
+      state.wasteItems.forEach((w, i) => {
+        if (state.levelIdx && !w.shore) return;
+        const t = smoothstep(.04 + (i % 5) * .09, .62 + (i % 5) * .09, progress);
+        w.mesh.visible = t < 1;
+        w.mesh.position.set(w.x, (w.shore ? currentMap.riverLevel : terrainHeight(w.x, w.z)) + t * 1.6, w.z);
+        w.mesh.rotation.set(0, 0, 0);
+        w.mesh.scale.setScalar(1 - t);
+      });
+      state.miniTasks.forEach(task => {
+        const {panel, led, glow, rotor, ring} = task.mesh.userData;
+        if (task.sapling) {
+          task.mesh.visible = progress < .35;
+          task.sapling.scale.setScalar(progress);
+        } else if (panel) {
+          lerpColor(0x7a7a7a, 0xffffff, progress, panel.material.color);
+          lerpColor(0xf59e0b, 0x22d3ee, progress, led.material.color);
+          led.scale.setScalar(1 + progress * .28);
+          glow.material.opacity = progress;
+          ring.material.color.copy(led.material.color);
+          const pulse = reducedMotion.matches ? 0 : Math.max(0, time - 2.5) % 1;
+          ring.position.y = .12;
+          ring.scale.setScalar(.85 + pulse * .65);
+          ring.material.opacity = .85 - pulse * .7;
+        } else if (rotor) {
+          // Ramp up to the same angular velocity used during normal play.
+          const spin = time < 3.65 ? Math.max(0, time - 1.35) ** 2 / 4.6 : time - 2.5;
+          rotor.rotation.z = reducedMotion.matches ? -.9 * progress : -2.8 * spin;
+          lerpColor(0x38bdf8, 0x4ade80, progress, ring.material.color);
+        }
+      });
+    }
+
+    function finishImpact() {
+      if (state.mode !== 'impact') return;
+      if (impact.time < IMPACT_SECONDS) {
+        updateImpact(IMPACT_SECONDS);
+        applyEnvironment(state.envProgress);
+        renderer.render(scene, camera);
+      }
+      $('impact').hidden = true;
+      if (state.levelIdx === LEVELS.length - 1) showVictoryScreen();
+      else showLevelCompleteScreen();
+      audio.syncMusic();
+    }
+
+    $('impact-skip').addEventListener('click', finishImpact);
+    document.querySelectorAll('[data-rewatch]').forEach(btn => btn.addEventListener('click', () => {
+      btn.closest('dialog').close();
+      startImpact();
+    }));
 
     function showLevelCompleteScreen() {
       state.mode = 'levelComplete';
@@ -3177,9 +3441,9 @@
       const earned = state.score - state.levelScoreStart;
       document.getElementById('lv-stats').innerHTML = `
         <div class="stat-tile"><div class="num">+${earned}</div><div class="lbl">Bölüm puanı</div></div>
-        <div class="stat-tile"><div class="num">${state.totalRecycled}</div><div class="lbl">Toplam Atık</div></div>
-        <div class="stat-tile"><div class="num">${state.totalWaterL.toLocaleString('tr-TR')} L</div><div class="lbl">Korunan Su</div></div>
-        <div class="stat-tile"><div class="num">${state.totalCO2.toFixed(1)} kg</div><div class="lbl">Önlenen CO₂</div></div>
+        <div class="stat-tile"><div class="num">${state.totalRecycled}</div><div class="lbl">Toplam atık</div></div>
+        <div class="stat-tile"><div class="num">${state.totalWaterL.toLocaleString('tr-TR')} L</div><div class="lbl">Su tasarrufu (temsili)</div></div>
+        <div class="stat-tile"><div class="num">${state.totalCO2.toLocaleString('tr-TR', {maximumFractionDigits: 1})} kg</div><div class="lbl">Önlenen CO₂ (temsili)</div></div>
       `;
       document.getElementById('lv-fact').innerHTML = lvl.fact;
       document.getElementById('lv-next-preview').textContent = lvl.nextPreview;
@@ -3191,9 +3455,9 @@
       resetJoystick();
       document.getElementById('vic-stats').innerHTML = `
         <div class="stat-tile"><div class="num">${state.score.toLocaleString('tr-TR')}</div><div class="lbl">Final Puanı</div></div>
-        <div class="stat-tile"><div class="num">${state.totalRecycled}</div><div class="lbl">Geri Dönüştürülen Atık</div></div>
-        <div class="stat-tile"><div class="num">${state.totalWaterL.toLocaleString('tr-TR')} L</div><div class="lbl">Tasarruf Edilen Su</div></div>
-        <div class="stat-tile"><div class="num">${Math.max(1, Math.round(state.totalTrees))} 🌳</div><div class="lbl">Korunan Ağaç</div></div>
+        <div class="stat-tile"><div class="num">${state.totalRecycled}</div><div class="lbl">Toplam atık</div></div>
+        <div class="stat-tile"><div class="num">${state.totalWaterL.toLocaleString('tr-TR')} L</div><div class="lbl">Su tasarrufu (temsili)</div></div>
+        <div class="stat-tile"><div class="num">${Math.max(1, Math.round(state.totalTrees))} 🌳</div><div class="lbl">Korunan ağaç (temsili)</div></div>
       `;
       $('victory-overlay').showModal();
     }
@@ -3247,7 +3511,7 @@
           Math.hypot(w.x - water.x, w.z - water.z) < 1);
         if (bottle) return goTo(bottle);
       }
-      if (raycaster.intersectObject(hubGroup).some(hit => hit.object !== beacon)) return goTo(hubTarget());
+      if (raycaster.intersectObject(hubGroup).some(hit => hit.object !== beacon && hit.object.parent.visible)) return goTo(hubTarget());
       // Intersect the actual sloping ground instead of projecting onto sea level.
       const pt = raycaster.intersectObject(terrain)[0]?.point;
       if (!pt) return;
@@ -3313,6 +3577,11 @@
     }
 
     window.addEventListener('keydown', e => {
+      if (state.mode === 'impact' && e.code === 'Escape') {
+        e.preventDefault();
+        finishImpact();
+        return;
+      }
       if (!canControl() || e.ctrlKey || e.metaKey || e.altKey) return;
       if (['Escape', 'KeyP', 'KeyM'].includes(e.code)) {
         e.preventDefault();
@@ -3721,6 +3990,10 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       if (state.mode !== 'start') {
         followPlayer(1);
+        if (impact) {
+          frameImpact();
+          applyEnvironment(state.envProgress);
+        }
         renderer.render(scene, camera);
       }
     });
@@ -3772,12 +4045,28 @@
       waterMesh.visible = waterMat.opacity > .01;
       grassMat.color.copy(terrainMat.color).multiplyScalar(1.1);
       windTime.value = reducedMotion.matches ? 0 : elapsed;
+      revealExplorer();
       trees.forEach((tr, i) => {
         // Leave some branches bare at first. Reveal the player under foreground trees.
         const size = i % 3 ? fScale : Math.min(fScale, progress * .45);
-        const dx = Math.abs(tr.position.x - player.position.x);
-        const dz = tr.position.z - player.position.z;
-        tr.visible = !(dx < 1.25 * size + .48 && dz > .2 && dz < 4.7 * tr.scale.x);
+        if (impact) {
+          // The stream is filmed at an angle. Clear the whole shot, including
+          // both bottles, and keep the same trees visible throughout the cut.
+          const dx = tr.position.x - impact.x, dz = tr.position.z - impact.z;
+          const along = dx * Math.sin(impact.angle) + dz * Math.cos(impact.angle);
+          const across = dx * Math.cos(impact.angle) - dz * Math.sin(impact.angle);
+          tr.visible = along < 0 || along > impact.distance + 2 ||
+            Math.abs(across) > impact.shot.width / 2 + 1.7 * tr.scale.x;
+        } else {
+          const dx = Math.abs(tr.position.x - player.position.x);
+          const dz = tr.position.z - player.position.z;
+          const crown = 1.65 * size * tr.scale.x;
+          tr.visible = !(dx < crown + .7 && dz > 0 && dz < 11 * tr.scale.x);
+          if (dz <= 0 && dx * dx + dz * dz < crown * crown) {
+            tr.userData.canopy.visible = false;
+            return;
+          }
+        }
         grow(tr.userData.canopy, size);
       });
 
@@ -3794,9 +4083,11 @@
       });
 
       lerpColor(A.cloudColor, B.cloudColor, t, cloudMat.color);
-      cloudMat.opacity = lerpNum(A.cloudOpacity, B.cloudOpacity, t);
+      cloudMat.color.lerp(tmpC1.setHex(0xfffcf2), .75);
       lerpColor(A.barkColor, B.barkColor, t, barkMat.color);
-      lerpColor(A.mountainColor, B.mountainColor, t, mountainMat.color);
+      lerpColor(A.mountainColor, B.mountainColor, t, foothillMat.color);
+      foothillMat.color.lerp(scene.fog.color, .70).multiplyScalar(1.42);
+      mountainMat.color.copy(scene.fog.color).lerp(skyUniforms.uMidColor.value, .28).multiplyScalar(1.38);
 
       dustMat.opacity = lerpNum(A.dustOpacity, B.dustOpacity, t);
       renderer.toneMappingExposure = lerpNum(A.exposure, B.exposure, t);
@@ -3815,13 +4106,22 @@
     function followPlayer(amount) {
       const p = player.position;
       const portrait = camera.aspect < 1;
-      // Give narrow phones a wider field while keeping the avatar easy to see.
-      const zoom = camZoom * Math.min(1.38, Math.max(1.04, .92 + .2 / camera.aspect));
-      const height = (portrait ? 14 : 12.5) * zoom;
-      const distance = (portrait ? 12 : 14) * zoom;
+      const fov = portrait ? 59 : 54;
+      if (camera.fov !== fov) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      if (impact) return;
+      const distance = (portrait ? 14 : 12) * camZoom;
+      const pitch = (portrait ? .251 : .226) + Math.max(0, camZoom - 1) * .18;
+      const height = 1.14 + distance * Math.tan(pitch + (portrait ? .202 : .165));
       cameraGoal.set(p.x, p.y + height, p.z + distance);
       camera.position.lerp(cameraGoal, amount);
-      camera.lookAt(p.x, p.y + 1, p.z - 1.65 * zoom);
+      camera.rotation.set(-pitch, 0, 0);
+      horizon.position.copy(camera.position);
+      // Cut away objects between the player's head and the lower camera.
+      const behindHub = HUB_POS.y - p.z;
+      shelter.visible = !(Math.abs(HUB_POS.x - p.x) < 4.2 && behindHub > 2 && behindHub < Math.min(distance + 3, 12));
     }
 
     function updateGuide() {
@@ -3860,7 +4160,11 @@
       riverHintCooldown = Math.max(0, riverHintCooldown - dt);
 
       // Smooth environment evolution lerp
-      state.envProgress += (state.targetEnvProgress - state.envProgress) * Math.min(1, dt * 1.45);
+      if (state.mode === 'impact') {
+        updateImpact(dt);
+      } else {
+        state.envProgress += (state.targetEnvProgress - state.envProgress) * Math.min(1, dt * 1.45);
+      }
       applyEnvironment(state.envProgress);
 
       // Water scrolling ripples
@@ -3880,7 +4184,7 @@
       });
 
       // Permanent eco-props (saplings grow and wind turbines spin)
-      permanentDecorGroup.children.forEach(obj => {
+      if (!impact) permanentDecorGroup.children.forEach(obj => {
         if (obj.userData.growTarget && obj.scale.x < obj.userData.growTarget) {
           const s = Math.min(obj.userData.growTarget, obj.scale.x + dt * 2.4);
           obj.scale.setScalar(s);
@@ -4146,6 +4450,7 @@
         lastMapDraw = elapsed;
       }
       renderer.render(scene, camera);
+      if (state.mode === 'impact' && impact.time >= IMPACT_SECONDS) finishImpact();
     }
 
     clearTimeout(loadingTimer);
