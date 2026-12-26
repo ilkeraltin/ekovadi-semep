@@ -61,6 +61,13 @@ def build(output):
         return f'<style>\n{css}\n</style>'
 
     html = re.sub(r'<link\b[^>]*>', replace_link, html, flags=re.I)
+
+    def replace_audio(match):
+        path = local_file(match.group(2), ROOT)
+        payload = base64.b64encode(path.read_bytes()).decode('ascii')
+        return f'{match.group(1)}data:audio/mpeg;base64,{payload}"'
+
+    html = re.sub(r'(<audio\b[^>]*\bsrc=")([^"]+\.mp3)"', replace_audio, html, flags=re.I)
     # Also support fonts defined in the main inline stylesheet.
     html = re.sub(
         r'(<style\b[^>]*>)([\s\S]*?)(</style>)',

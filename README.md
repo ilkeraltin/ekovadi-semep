@@ -1,4 +1,4 @@
-# EkoVadi · UNESCO-SEMEP (v1.3.1)
+# EkoVadi · UNESCO-SEMEP (v1.4.0)
 
 Su, ekosistem ve teknoloji temalı, tarayıcıda çalışan üç boyutlu bir geri dönüşüm oyunu. Beş bölüm boyunca 140 atığı topla, vadiyi canlandır ve her bölümün sonunda atıkları geri dönüşüm merkezine götür.
 
@@ -19,7 +19,11 @@ Yerel bir sunucuda denemek için proje klasöründe `python3 -m http.server 8000
 | Haritayı aç | Sol alttaki haritaya dokun | Haritaya tıkla veya M tuşuna bas |
 | Duraklat | Sağ üstteki duraklat düğmesine dokun | Duraklat düğmesine tıkla veya Esc tuşuna bas |
 
-Atıklar ve görevler yaklaştığında etkinleşir. Haritada renkli daireler atıkları, elmaslar ek görevleri, yeşil merkez geri dönüşüm noktasını gösterir. Bir hedef seçtiğinde karakterin engellerin çevresinden yürür ve nehri köprülerden geçer. Yön çubuğu veya klavye ile istediğin anda rotadan çıkabilirsin. Tüm görevler bitince sol üstteki **Merkeze git** düğmesini kullan.
+Atıklar ve görevler yaklaştığında etkinleşir. Haritada renkli daireler atıkları, elmaslar ek görevleri, yeşil merkez geri dönüşüm noktasını gösterir. Bir hedef seçtiğinde karakterin engellerin çevresinden yürür ve nehri köprülerden geçer. Yön çubuğu veya klavye ile istediğin anda rotadan çıkabilirsin.
+
+**Görevler tamamlandı!** Son atık çantaya girip tüm görevler bitince ekranda **Şimdi merkeze git** düğmesi belirir. Dokununca karakter geri dönüşüm merkezine yürür ve atıkları kutulara ayırır.
+
+**Müzik ve ses** · Oyun başladığında EkoVadi için Sound ile hazırlanan 96 saniyelik enstrümantal *Vadi Esintisi* düşük sesle çalar. Duraklatma menüsünden müziği tek başına kapatabilirsin. Hoparlör düğmesi tüm sesleri yönetir. Müzik hem tek dosyalık sürüme hem de çevrimdışı önbelleğe dahildir.
 
 **Dereyi temizlemek için** ikinci bölümde suyun üstündeki şişeye veya haritadaki sarı noktasına dokun. Karakterin kıyıya yürür ve şişeyi otomatik olarak toplar. Kendin de kıyıya yaklaşabilirsin. Dere sayacındaki 5 şişe, bölümdeki 24 atığın içindedir.
 

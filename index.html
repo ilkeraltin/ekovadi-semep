@@ -15,6 +15,7 @@
     <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5.6" d="M7.5 5v14m9-14v14"/></symbol>
     <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9H6L12 4v16l-6-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
     <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9H6L12 4v16l-6-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="music" viewBox="0 0 24 24"><path d="M9 18V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="18" cy="15" rx="3" ry="2.5" fill="currentColor"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="leaf" viewBox="0 0 24 24"><path d="M5 18C-2 5 14 6 21 2c1 16-6 21-16 16Z" fill="currentColor"/><path stroke="#166151" d="M4 20 15 10"/></symbol>
@@ -29,6 +30,7 @@
   </svg>
 
   <div id="canvas-container"></div>
+  <audio id="theme" src="assets/vadi.mp3" loop preload="none"></audio>
   <div id="float-layer"></div>
   <div id="hover-tip"></div>
   <div id="level-toast" role="status"></div>
@@ -54,6 +56,13 @@
       </div>
       <button class="round audio-btn desktop" aria-label="Sesi kapat"><svg><use href="#sound"/></svg></button>
       <button class="round" id="btn-pause" aria-label="Duraklat" title="Duraklat (Esc)"><svg><use href="#pause"/></svg></button>
+    </div>
+    <div id="delivery" role="status" aria-live="polite">
+      <button id="btn-deliver" hidden>
+        <svg class="success" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="m9 16 5 5 9-10"/></svg>
+        <span>Görevler tamamlandı!<strong>Şimdi merkeze git</strong></span>
+        <svg class="go"><use href="#next"/></svg>
+      </button>
     </div>
     <button id="minimap-wrap" aria-label="Vadi haritasını aç" title="Haritayı aç (M)">
       <canvas id="minimap" width="360" height="360"></canvas>
@@ -164,8 +173,9 @@
       <button class="primary"><svg><use href="#play"/></svg>Devam et</button>
       <div class="options">
         <button class="secondary audio-btn" type="button"><svg><use href="#sound"/></svg><span>Ses açık</span></button>
-        <button class="secondary" id="btn-instructions" type="button"><svg><use href="#book"/></svg>Rehber</button>
+        <button class="secondary" id="btn-music" type="button" aria-pressed="true"><svg><use href="#music"/></svg><span>Müzik açık</span></button>
       </div>
+      <button class="secondary" id="btn-instructions" type="button"><svg><use href="#book"/></svg>Rehber</button>
       <button class="text-btn" id="btn-restart" type="button"><svg><use href="#redo"/></svg>Baştan başla</button>
     </form>
   </dialog>
@@ -234,7 +244,7 @@
   <script>
     'use strict';
     const $ = id => document.getElementById(id);
-    const APP_VERSION = 'v1.3.1';
+    const APP_VERSION = 'v1.4.0';
     $('start-version').textContent = APP_VERSION;
     $('help-version').textContent = APP_VERSION + ' · UNESCO-SEMEP';
     const loadingTimer = setTimeout(() => {
@@ -308,7 +318,7 @@
         fogColor: 0xd6ac87, fogNear: 30, fogFar: 92,
         sunColor: 0xffe6bc, sunIntensity: 1.4, sunDisc: 0xebe2d4, sunStrength: 0.16,
         hemiSky: 0xfff3cf, hemiGround: 0x856544, hemiInt: 0.82,
-        groundTint: 0xd6a356, groundGreenMix: 0.0,
+        groundTint: 0xeab25c, groundGreenMix: 0.0,
         riverLevel: -1.35, riverColor: 0x4f493f, riverOpacity: 0.0,
         foliageScale: 0.53, foliageColor: 0xce7b2c,
         bushScale: 0.001, flowerScale: 0.001,
@@ -322,10 +332,10 @@
         fogColor: 0xc0c6b5, fogNear: 36, fogFar: 105,
         sunColor: 0xffecc8, sunIntensity: 1.46, sunDisc: 0xf7e8c8, sunStrength: 0.28,
         hemiSky: 0xb1b8b8, hemiGround: 0x575243, hemiInt: 0.70,
-        groundTint: 0xacb948, groundGreenMix: 0.20,
+        groundTint: 0x9eca56, groundGreenMix: 0.20,
         riverLevel: -0.69, riverColor: 0x36aec0, riverOpacity: 0.74,
         foliageScale: 0.7, foliageColor: 0xb5ab3c,
-        bushScale: 0.18, flowerScale: 0.001,
+        bushScale: 0.32, flowerScale: 0.32,
         cloudColor: 0xc2c3be, cloudOpacity: 0.74,
         barkColor: 0x774c32, mountainColor: 0x6c7474,
         dustOpacity: 0.30, birdVis: 0.0, butterflyVis: 0.0, lilyVis: 0.0,
@@ -336,10 +346,10 @@
         fogColor: 0xa4c0c7, fogNear: 42, fogFar: 120,
         sunColor: 0xf7ebd2, sunIntensity: 1.38, sunDisc: 0xfff1cf, sunStrength: 0.42,
         hemiSky: 0xb7d4e0, hemiGround: 0x556145, hemiInt: 0.78,
-        groundTint: 0x97c648, groundGreenMix: 0.48,
+        groundTint: 0x88c956, groundGreenMix: 0.48,
         riverLevel: -0.58, riverColor: 0x20b2ca, riverOpacity: 0.88,
         foliageScale: 0.78, foliageColor: 0x76a839,
-        bushScale: 0.52, flowerScale: 0.22,
+        bushScale: 0.56, flowerScale: 0.58,
         cloudColor: 0xdce5e8, cloudOpacity: 0.80,
         barkColor: 0x65503e, mountainColor: 0x69808a,
         dustOpacity: 0.08, birdVis: 0.25, butterflyVis: 0.0, lilyVis: 0.2,
@@ -350,7 +360,7 @@
         fogColor: 0xa9d1eb, fogNear: 50, fogFar: 135,
         sunColor: 0xfff1d4, sunIntensity: 1.62, sunDisc: 0xfff5d6, sunStrength: 0.58,
         hemiSky: 0x9fd0f5, hemiGround: 0x4c6e42, hemiInt: 0.88,
-        groundTint: 0x78bf49, groundGreenMix: 0.74,
+        groundTint: 0x71c85b, groundGreenMix: 0.74,
         riverLevel: -0.42, riverColor: 0x26a3c9, riverOpacity: 0.86,
         foliageScale: 0.82, foliageColor: 0x5aaa35,
         bushScale: 0.80, flowerScale: 0.65,
@@ -364,7 +374,7 @@
         fogColor: 0xa4d4f7, fogNear: 58, fogFar: 155,
         sunColor: 0xfff4d9, sunIntensity: 1.82, sunDisc: 0xfff9e2, sunStrength: 0.72,
         hemiSky: 0x9ad2ff, hemiGround: 0x467641, hemiInt: 0.96,
-        groundTint: 0x68c542, groundGreenMix: 0.92,
+        groundTint: 0x65c55b, groundGreenMix: 0.92,
         riverLevel: -0.34, riverColor: 0x1bb2e0, riverOpacity: 0.90,
         foliageScale: 0.96, foliageColor: 0x35a13d,
         bushScale: 0.95, flowerScale: 0.90,
@@ -378,7 +388,7 @@
         fogColor: 0xb2defe, fogNear: 68, fogFar: 175,
         sunColor: 0xfff6dc, sunIntensity: 2.02, sunDisc: 0xfffbe6, sunStrength: 0.90,
         hemiSky: 0xa6dcff, hemiGround: 0x3e8245, hemiInt: 1.04,
-        groundTint: 0x62cc47, groundGreenMix: 1.0,
+        groundTint: 0x62cb60, groundGreenMix: 1.0,
         riverLevel: -0.30, riverColor: 0x14bee8, riverOpacity: 0.92,
         foliageScale: 1.12, foliageColor: 0x2fb344,
         bushScale: 1.1, flowerScale: 1.15,
@@ -573,11 +583,19 @@
       constructor() {
         this.ctx = null;
         this.muted = false;
+        this.musicEnabled = true;
+        this.theme = $('theme');
+        this.offset = 0;
       }
       unlock() {
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) this.ctx = new AC();
+          if (AC) {
+            this.ctx = new AC();
+            this.effects = this.ctx.createGain();
+            this.effects.gain.value = this.muted ? 0 : 1;
+            this.effects.connect(this.ctx.destination);
+          }
         }
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
@@ -585,7 +603,53 @@
       }
       toggleMute() {
         this.muted = !this.muted;
+        if (this.effects) this.effects.gain.value = this.muted ? 0 : 1;
         return this.muted;
+      }
+      // Decode once on the web for gapless loops without HTTP range requests.
+      // Native playback also works in folders where file:// fetch is restricted.
+      syncMusic() {
+        const play = this.musicEnabled && !this.muted && !document.hidden && !paused() &&
+          (state.mode === 'playing' || state.mode === 'dropping');
+        if (!this.ctx || location.protocol === 'file:') {
+          if (play) this.theme.play().catch(() => {});
+          else this.theme.pause();
+          return;
+        }
+        const ctx = this.ctx;
+        if (!play) {
+          if (this.track) {
+            const { source, gain, started } = this.track;
+            this.offset = (ctx.currentTime - started) % source.buffer.duration;
+            gain.gain.setTargetAtTime(0, ctx.currentTime, .025);
+            source.stop(ctx.currentTime + .15);
+            this.track = null;
+          }
+          return;
+        }
+        if (this.track || this.loading) return;
+        if (!this.buffer) {
+          this.loading = true;
+          fetch(this.theme.src)
+            .then(response => response.arrayBuffer())
+            .then(bytes => ctx.decodeAudioData(bytes))
+            .then(buffer => {
+              this.buffer = buffer;
+              this.loading = false;
+              this.syncMusic();
+            })
+            .catch(() => { this.loading = false; });
+          return;
+        }
+        const source = ctx.createBufferSource();
+        source.buffer = this.buffer;
+        source.loop = true;
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+        gain.gain.setTargetAtTime(1, ctx.currentTime, .16);
+        source.connect(gain).connect(ctx.destination);
+        this.track = { source, gain, started: ctx.currentTime - this.offset };
+        source.start(0, this.offset);
       }
       tone(freq, dur, type = 'sine', vol = 0.14, delay = 0, slideTo = null) {
         if (this.muted || !this.ctx) return;
@@ -599,7 +663,7 @@
         gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.effects);
         osc.start(t);
         osc.stop(t + dur + 0.02);
       }
@@ -622,7 +686,7 @@
         gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         src.connect(filter);
         filter.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.effects);
         src.start(t);
       }
       pickup(type) {
@@ -976,44 +1040,42 @@
         TEX.battery = toTex(c, true);
       }
 
-      // 10. Ground Grass/Soil seamless procedural texture (tinted by env state!)
+      // Speckled gouache strokes on the earth, with larger patches painted by the terrain vertices.
       {
         const { c, ctx } = makeCanvas(512, 512);
-        ctx.fillStyle = '#c8c8c8';
+        const rand = makeSeededRand(7401);
+        ctx.fillStyle = '#d9d9d9';
         ctx.fillRect(0, 0, 512, 512);
-        for (let i = 0; i < 2400; i++) {
-          const x = Math.random() * 512, y = Math.random() * 512;
-          const r = 4 + Math.random() * 14;
-          const v = 165 + Math.floor(Math.random() * 75);
-          ctx.fillStyle = `rgba(${v},${v},${v},0.22)`;
-          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 2200; i++) {
+          const x = rand() * 512, y = rand() * 512, r = rand() * 11 + 2;
+          ctx.fillStyle = rand() < .48 ? '#ffffff36' : '#67676719';
+          ctx.beginPath();
+          ctx.ellipse(x, y, r * 1.35, r * .55, rand() - .5, 0, Math.PI * 2);
+          ctx.fill();
         }
-        // blades/pebbles micro detail
-        for (let i = 0; i < 4000; i++) {
-          const x = Math.random() * 512, y = Math.random() * 512;
-          const v = Math.random() > 0.45 ? 245 : 135;
-          ctx.fillStyle = `rgba(${v},${v},${v},0.22)`;
-          ctx.fillRect(x, y, 2, 5);
-        }
-        TEX.ground = toTex(c, true, 9, 9);
+        TEX.ground = toTex(c, true, 8, 8);
       }
 
-      // 11. Water ripple highlight texture
+      // Short glints in the current. Pale edges surround a deeper turquoise channel.
       {
-        const { c, ctx } = makeCanvas(256, 256);
-        ctx.fillStyle = '#80bfff';
-        ctx.fillRect(0, 0, 256, 256);
-        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-        ctx.lineWidth = 4;
-        for (let y = 16; y < 256; y += 32) {
-          ctx.beginPath();
-          for (let x = 0; x <= 256; x += 16) {
-            const wy = y + Math.sin(x * 0.05 + y) * 7;
-            if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
-          }
+        const { c, ctx } = makeCanvas(512, 512);
+        const band = ctx.createLinearGradient(0, 0, 512, 0);
+        for (const [offset, color] of [[0,'#dbfff6'],[.23,'#a9fff1'],[.43,'#59ccef'],[.66,'#7be8f5'],[1,'#defff8']]) {
+          band.addColorStop(offset, color);
+        }
+        ctx.fillStyle = band;
+        ctx.fillRect(0, 0, 512, 512);
+        const rand = makeSeededRand(4939);
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 90; i++) {
+          const x = rand() * 512, y = 5 + rand() * 502, w = 5 + rand() * 39;
+          ctx.strokeStyle = i % 3 ? '#eaffff61' : '#077fac29';
+          ctx.lineWidth = 1.2 + rand() * 3;
+          ctx.beginPath(); ctx.moveTo(x,y);
+          ctx.quadraticCurveTo(x + w * .5, y - 5, x + w, y + rand() * 3);
           ctx.stroke();
         }
-        TEX.water = toTex(c, true, 1, 5);
+        TEX.water = toTex(c, true, 1, 6);
       }
 
       // 12. Solar Panel Grid texture
@@ -1122,6 +1184,7 @@
     const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 280);
     let camZoom = 1.0;
 
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const compact = matchMedia('(pointer: coarse), (max-width: 700px)').matches;
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2));
@@ -1222,7 +1285,7 @@
     scene.add(hemiLight);
 
     const sunLight = new THREE.DirectionalLight(ENV_KEYS[0].sunColor, ENV_KEYS[0].sunIntensity);
-    sunLight.position.set(18, 34, 22);
+    sunLight.position.set(-26, 32, -15);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.setScalar(compact ? 1024 : 2048);
     sunLight.shadow.camera.near = 4;
@@ -1231,11 +1294,13 @@
     sunLight.shadow.camera.right = 30;
     sunLight.shadow.camera.top = 30;
     sunLight.shadow.camera.bottom = -30;
-    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.camera.updateProjectionMatrix();
+    sunLight.shadow.bias = -0.00035;
+    sunLight.shadow.normalBias = .035;
     scene.add(sunLight);
 
     const rimLight = new THREE.DirectionalLight(0xaad8ff, 0.42);
-    rimLight.position.set(-22, 16, -24);
+    rimLight.position.set(19, 16, 22);
     scene.add(rimLight);
 
     // =========================================================================
@@ -1619,6 +1684,7 @@
 
     const terrainMat = new THREE.MeshStandardMaterial({
       color: ENV_KEYS[0].groundTint,
+      envMapIntensity: .44,
       map: TEX.ground,
       vertexColors: true,
       roughness: 0.94,
@@ -1647,10 +1713,10 @@
       map: TEX.water,
       transparent: true,
       opacity: ENV_KEYS[0].riverOpacity,
-      roughness: 0.12,
-      metalness: 0.1,
-      clearcoat: 1.0,
-      envMapIntensity: 1.4,
+      roughness: .37,
+      metalness: .02,
+      clearcoat: .4,
+      envMapIntensity: .65,
       depthWrite: false
     });
     const waterMesh = new THREE.Mesh(waterGeo, waterMat);
@@ -1711,6 +1777,7 @@
     const lilyMat = new THREE.MeshStandardMaterial({ color: 0x2e9c4a, roughness: 0.6 });
     const lotusMat = new THREE.MeshStandardMaterial({ color: 0xffb3c6, roughness: 0.45 });
     const flowerPalette = [0xffde59, 0xffffff, 0xff8fab, 0x90e0ef, 0xc77dff];
+    const petalMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
 
     const worldDecorGroup = new THREE.Group();
     scene.add(worldDecorGroup);
@@ -1947,33 +2014,115 @@
       }
     }
 
-    // A single mesh for all grass blades. Their tint follows the valley's recovery.
-    const grassMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    // One wind field for the whole meadow. Static roots, gently bending tips.
+    const windTime = { value: 0 };
+    const grassMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    grassMat.onBeforeCompile = shader => {
+      shader.uniforms.windTime = windTime;
+      shader.vertexShader = 'uniform float windTime; attribute float tip;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', `
+        vec3 transformed = position;
+        float wave = sin(position.x * .91 + position.z * .64 - windTime * 1.65);
+        transformed.xz += vec2(.22, .095) * tip * (wave + .48 * sin(position.z * 2.1 + windTime));
+      `);
+    };
+
+    function meadowPatch(x, z) {
+      return .5 + .25 * Math.sin(x * .89 + Math.sin(z * .66) * 2) + .25 * Math.cos(z * 1.1 + x * .57);
+    }
+
     function buildMeadow(rand) {
-      const vertices = [], colors = [];
-      for (let i = 0; i < 820; i++) {
+      const vertices = [], colors = [], tips = [];
+      const attempts = compact ? 2900 : 4600;
+      for (let i = 0; i < attempts; i++) {
         const x = rand() * 46 - 23, z = rand() * 46 - 23;
-        if (Math.hypot(x, z) > 22 || isInsideRiver(x, z, .6) || isOnBridge(x, z, .5)) continue;
-        if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS) continue;
-        const size = .12 + rand() * .28;
-        const y = terrainHeight(x, z) - .035;
-        for (let blade = 0; blade < 5; blade++) {
-          const a = rand() * Math.PI * 2;
-          const dx = Math.cos(a) * size, dz = Math.sin(a) * size;
-          const bx = x + dx * .35, bz = z + dz * .35;
-          vertices.push(bx + dz * .19, y, bz - dx * .19, bx - dz * .19, y, bz + dx * .19,
-            bx + dx * .62, y + size * (.6 + rand()), bz + dz * .62);
-          const light = .85 + rand() * .65;
-          colors.push(.4,.25,.12, .4,.25,.12, light,light,.8);
+        if (Math.hypot(x, z) > 22.8 || isInsideRiver(x, z, .5) || isOnBridge(x, z, .55)) continue;
+        if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + .08) continue;
+        const patch = meadowPatch(x, z);
+        if (rand() > .33 + patch) continue;
+        const size = (.12 + rand() * .22) * (.65 + patch * .77);
+        const y = terrainHeight(x, z) - .026;
+        const tint = .91 + rand() * .45;
+        for (let blade = 0; blade < 6; blade++) {
+          const a = blade * 2.4 + rand() * .65;
+          const dx = Math.cos(a), dz = Math.sin(a), h = size * (.65 + rand() * .72);
+          const bx = x + dx * size * .45, bz = z + dz * size * .45;
+          const w = .025 + size * .094;
+          vertices.push(bx + dz * w, y, bz - dx * w, bx - dz * w, y, bz + dx * w,
+            bx + (dx * .63 + .22) * h, y + h, bz + dz * h * .63);
+          const light = tint * (.7 + .45 * rand());
+          colors.push(.22,.42,.24, .46,.59,.3, light * 1.45,light * 1.1,light * .63);
+          tips.push(0,0,h);
         }
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
       geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-      geometry.computeVertexNormals();
-      const mesh = new THREE.Mesh(geometry, grassMat);
-      mesh.receiveShadow = true;
-      worldDecorGroup.add(mesh);
+      geometry.setAttribute('tip', new THREE.Float32BufferAttribute(tips, 1));
+      worldDecorGroup.add(new THREE.Mesh(geometry, grassMat));
+    }
+
+    // Little groups of daisies, with a shared mesh for stems and petals.
+    function wildflowers(x, z, tint) {
+      const positions = [], colors = [];
+      function triangle(a, b, c, color) {
+        positions.push(...a, ...b, ...c);
+        for (let i = 0; i < 3; i++) colors.push(color.r, color.g, color.b);
+      }
+      const leaf = new THREE.Color(0x3c872f), gold = new THREE.Color(0xffae20);
+      for (const [px, pz, size] of [[0,0,1], [.26,.15,.74], [-.18,.23,.6]]) {
+        const h = size * .39;
+        const petals = new THREE.Color(px > 0 ? 0xfffbe5 : tint);
+        triangle([px-.032,0,pz],[px+.032,0,pz],[px,h,pz],leaf);
+        const middle = [px,h,pz];
+        for (let i = 0; i < 6; i++) {
+          const a = i * Math.PI / 3;
+          const petal = (t,r,dy) => [px + Math.cos(t)*r*size, h+dy, pz + Math.sin(t)*r*size];
+          const l = petal(a-.46,.126,.018), r = petal(a+.46,.126,.018);
+          triangle(middle,l,r,petals);
+          triangle(l, petal(a,.175,.035),r,petals);
+          triangle([px,h+.042,pz],petal(a,.062,.012),petal(a+Math.PI/3,.062,.012),gold);
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));
+      const flower = new THREE.Mesh(geometry, petalMat);
+      flower.position.set(x, terrainHeight(x,z), z);
+      worldDecorGroup.add(flower);
+      flowers.push(flower);
+    }
+
+    // Pebble clusters sit on the sloped bank, outside bridges and bottle pickup spots.
+    function addBankStones(idx) {
+      const rand = makeSeededRand(currentMap.seed + 73);
+      const stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
+        new THREE.MeshStandardMaterial({ roughness: .9, flatShading: true }), 144);
+      const stone = new THREE.Object3D();
+      const color = new THREE.Color();
+      const level = LEVELS[idx];
+      let count = 0;
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 18; i++) {
+          const z = -20 + (i + rand()) * 2.2;
+          if (BRIDGE_ZS.some(b => Math.abs(b-z) < 1.9) ||
+              level.riverBottles?.some(([bz, bank]) => side === bank && Math.abs(z-bz) < 1.6)) continue;
+          for (let j = 0; j < 4; j++) {
+            const pz = z + rand() - .5;
+            const px = riverCenterX(pz) + side * (riverHalfWidth(pz) - .85 + rand() * .72);
+            const r = (.23 + rand() * .22) / (1 + j * .65);
+            stone.position.set(px, terrainHeight(px,pz) + r * .15, pz);
+            stone.rotation.set(.15, rand()*Math.PI, rand()*.4);
+            stone.scale.set(r, .72*r, 1.25*r);
+            stone.updateMatrix();
+            stones.setMatrixAt(count, stone.matrix);
+            stones.setColorAt(count++, color.setHSL(.52 + rand()*.11, .12, .48 + rand()*.24));
+          }
+        }
+      }
+      stones.count = count;
+      stones.receiveShadow = true;
+      worldDecorGroup.add(stones);
     }
 
     function buildLevelWorld(idx) {
@@ -1997,9 +2146,12 @@
         const rc = riverCenterX(bz);
         const dr = Math.abs(bx - rc);
         const rw = riverHalfWidth(bz);
-        const variation = .94 + .14 * Math.sin(bx * .9 + bz) * Math.sin(bz * .65) + .09 * Math.cos(bx * .72 - bz * .8);
-        const shade = dr < rw * 1.12 ? .62 : (r > WORLD_RADIUS ? .74 : variation);
-        tCol.setXYZ(i, shade, shade, shade);
+        const patch = meadowPatch(bx, bz);
+        const light = .85 + .12 * Math.sin(bx * .42 + bz * .68) + .26 * patch;
+        const bank = 1 - smoothstep(rw * .85, rw + .8, dr);
+        const edge = r > WORLD_RADIUS ? .73 : 1;
+        tCol.setXYZ(i, (light * (.63 + .46 * patch) + bank * .34) * edge,
+          (light - bank * .27) * edge, (1.08 - patch * .56 + bank * .25) * edge);
       }
       tPos.needsUpdate = true;
       tCol.needsUpdate = true;
@@ -2060,6 +2212,7 @@
 
       const rand = makeSeededRand(currentMap.seed);
       buildMeadow(makeSeededRand(currentMap.seed + 11));
+      addBankStones(idx);
       const treePositions = [];
       for (let i = 0; i < 180 && treePositions.length < currentMap.treeCount; i++) {
         const ang = rand() * Math.PI * 2;
@@ -2087,7 +2240,7 @@
         if (isInsideRiver(x, z, 1.4)) continue;
         if (BRIDGE_ZS.some(bz => Math.abs(z - bz) < 2.2 && Math.abs(x - riverCenterX(bz)) < 5.0)) continue;
         const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.58 + rand() * 0.35, 1), bushMat);
-        b.position.set(x, terrainHeight(x, z) + 0.25, z);
+        b.position.set(x, terrainHeight(x, z), z);
         b.scale.setScalar(ENV_KEYS[0].bushScale);
         b.castShadow = true;
         worldDecorGroup.add(b);
@@ -2101,19 +2254,7 @@
         const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
         if (Math.hypot(x - HUB_POS.x, z - HUB_POS.y) < HUB_RADIUS + 1.0) continue;
         if (isInsideRiver(x, z, 1.1)) continue;
-        const fl = new THREE.Group();
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 4), bushMat);
-        stem.position.y = 0.16;
-        const petal = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(0.14, 0),
-          new THREE.MeshStandardMaterial({ color: flowerPalette[i % flowerPalette.length], roughness: 0.65 })
-        );
-        petal.position.y = 0.35;
-        fl.add(stem, petal);
-        fl.position.set(x, terrainHeight(x, z), z);
-        fl.scale.setScalar(ENV_KEYS[0].flowerScale);
-        worldDecorGroup.add(fl);
-        flowers.push(fl);
+        wildflowers(x, z, flowerPalette[i % flowerPalette.length]);
       }
 
       // Lily pads along this level's river curve
@@ -2155,6 +2296,17 @@
         rock.receiveShadow = true;
         worldDecorGroup.add(rock);
         colliders.push({ x, z, r: rs * 0.95 });
+      }
+
+      // Paint soft contact shadows into the terrain once per map.
+      for (let i = 0; i < tPos.count; i++) {
+        const x = tPos.getX(i), z = tPos.getZ(i);
+        let shade = 1;
+        for (const c of colliders) {
+          const d2 = (c.x - x) ** 2 + (c.z - z) ** 2;
+          shade = Math.min(shade, .45 + .55 * smoothstep(0, (c.r + .85) ** 2, d2));
+        }
+        tCol.setXYZ(i, tCol.getX(i) * shade, tCol.getY(i) * shade, tCol.getZ(i) * shade);
       }
     }
 
@@ -2268,91 +2420,157 @@
     // 9. PLAYER CHARACTER (Charming Articulated Eco-Volunteer + Visible Backpack!)
     // =========================================================================
     const player = new THREE.Group();
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2c6a0, roughness: 0.72 });
-    const vestMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.65 });
-    const shirtMat = new THREE.MeshStandardMaterial({ color: 0xe6f4ef, roughness: 0.75 });
-    const pantMat = new THREE.MeshStandardMaterial({ color: 0x2c4257, roughness: 0.8 });
-    const shoeMat = new THREE.MeshStandardMaterial({ color: 0x4b382a, roughness: 0.85 });
-    const capMat = new THREE.MeshStandardMaterial({ color: 0xffbd18, roughness: 0.55 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2bd8c, roughness: .8 });
+    const vestMat = new THREE.MeshStandardMaterial({ color: 0x429342, roughness: .85 });
+    const pantMat = new THREE.MeshStandardMaterial({ color: 0x39719b, roughness: .86 });
+    const cuffMat = new THREE.MeshStandardMaterial({ color: 0x8cb5c9, roughness: .9 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: 0x684631, roughness: .85 });
+    const soleMat = new THREE.MeshStandardMaterial({ color: 0x342d22, roughness: .95 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xffb009, roughness: .65, envMapIntensity: .65 });
+    const capTrimMat = new THREE.MeshStandardMaterial({ color: 0xd89518, roughness: .8 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x553220, roughness: .95 });
+    const packMat = new THREE.MeshStandardMaterial({ color: 0xec741d, roughness: .75 });
+    const packTrimMat = new THREE.MeshStandardMaterial({ color: 0xad4f20, roughness: .85 });
+    const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff0cc, roughness: .8 });
+    function heroPart(parent, geometry, material, x = 0, y = 0, z = 0) {
+      const part = new THREE.Mesh(geometry, material);
+      part.position.set(x, y, z);
+      part.castShadow = true;
+      parent.add(part);
+      return part;
+    }
+    function heroOval(parent, material, x, y, z, sx, sy, sz) {
+      const part = heroPart(parent, new THREE.SphereGeometry(1, 12, 8), material, x, y, z);
+      part.scale.set(sx, sy, sz);
+      return part;
+    }
 
-    // Legs
-    const legL = new THREE.Group(); legL.position.set(-0.18, 0.72, 0);
-    const legMeshL = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.36, 4, 8), pantMat);
-    legMeshL.position.y = -0.25; legMeshL.castShadow = true;
-    const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.32), shoeMat);
-    shoeL.position.set(0, -0.58, 0.06); shoeL.castShadow = true;
-    legL.add(legMeshL, shoeL);
+    // Compact hiking boots and rolled jeans remain inside the walking footprint.
+    const legL = new THREE.Group(); legL.position.set(-.18, .71, 0);
+    heroPart(legL, new THREE.CapsuleGeometry(.125, .32, 3, 10), pantMat, 0, -.22, 0);
+    heroPart(legL, new THREE.CylinderGeometry(.132, .137, .10, 10), cuffMat, 0, -.44, 0);
+    heroOval(legL, soleMat, 0, -.61, .075, .155, .065, .235);
+    heroOval(legL, shoeMat, 0, -.535, .07, .15, .12, .225);
+    for (const z of [.06, .13]) heroPart(legL, new THREE.BoxGeometry(.14, .018, .025), creamMat, 0, -.432, z);
+    const legR = legL.clone(); legR.position.x = .18;
 
-    const legR = legL.clone(); legR.position.x = 0.18;
+    // All upper-body details move with the torso, including backpack straps.
+    const torso = new THREE.Group(); torso.position.y = 1.12;
+    heroOval(torso, pantMat, 0, -.365, 0, .302, .163, .204);
+    heroOval(torso, vestMat, 0, 0, 0, .35, .405, .262);
+    heroPart(torso, new THREE.CylinderGeometry(.27, .302, .12, 14), vestMat, 0, -.26, 0).scale.z = .78;
+    heroPart(torso, new THREE.CylinderGeometry(.13, .14, .15, 10), skinMat, 0, .40, 0);
+    heroOval(torso, creamMat, 0, .31, .12, .15, .055, .15);
+    for (const side of [-1, 1]) {
+      const strap = heroPart(torso, new THREE.CapsuleGeometry(.041, .46, 3, 8), packTrimMat, side * .215, .065, .193);
+      strap.rotation.z = side * -.13;
+      heroPart(torso, new THREE.BoxGeometry(.09, .07, .035), capMat, side * .215, -.12, .225);
+      heroOval(torso, packTrimMat, side * .19, .268, 0, .05, .07, .22);
+    }
+    const armL = new THREE.Group(); armL.position.set(-.37, 1.36, 0);
+    heroOval(armL, vestMat, .005, -.08, 0, .16, .194, .154);
+    heroPart(armL, new THREE.CapsuleGeometry(.09, .20, 3, 10), skinMat, -.035, -.29, .015);
+    heroOval(armL, skinMat, -.035, -.45, .035, .105, .12, .095);
+    const armR = armL.clone(); armR.position.x = .37; armR.scale.x = -1;
 
-    // Torso
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.78, 12), vestMat);
-    torso.position.y = 1.12; torso.castShadow = true;
-    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.325, 0.315, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.5 }));
-    stripe.position.y = 0.96;
+    // A generous cap, curved visor and hair tufts echo the cover's young explorer.
+    const head = new THREE.Group(); head.position.y = 1.82;
+    heroOval(head, skinMat, 0, 0, .015, .35, .35, .325);
+    for (const side of [-1, 1]) heroOval(head, skinMat, side * .34, -.025, 0, .075, .105, .065);
+    heroPart(head, new THREE.SphereGeometry(.356, 14, 8, 0, Math.PI * 2, 1.12, 1.22), hairMat, 0, .025, -.045);
+    for (let i = -3; i <= 3; i++) {
+      const a = i * .4;
+      heroOval(head, hairMat, Math.sin(a)*.27, -.11, -.05 - Math.cos(a)*.27, .096, .116 + .024*Math.cos(i*3), .093);
+    }
+    for (const side of [-1, 1]) {
+      const tuft = heroOval(head, hairMat, side * .27, .05, .18, .095, .15, .07);
+      tuft.rotation.z = side * -.25;
+    }
+    const cap = heroPart(head, new THREE.SphereGeometry(.38, 16, 10, 0, Math.PI * 2, 0, Math.PI * .51), capMat, 0, .12, -.015);
+    cap.scale.z = 1.05;
+    const capBand = heroPart(head, new THREE.CylinderGeometry(.378, .378, .045, 16, 1, true), capTrimMat, 0, .108, -.015);
+    capBand.scale.z = 1.05;
+    heroOval(head, hairMat, 0, .135, -.404, .116, .062, .018);
+    heroPart(head, new THREE.BoxGeometry(.213, .033, .026), capTrimMat, 0, .095, -.42);
+    const visor = heroOval(head, capMat, 0, .10, .34, .335, .042, .30);
+    visor.rotation.x = .10;
+    heroOval(head, capTrimMat, 0, .50, -.015, .055, .025, .055);
+    const capSeam = heroPart(head, new THREE.TorusGeometry(.381, .006, 3, 24, Math.PI), capTrimMat, 0, .12, -.015);
+    capSeam.rotation.y = Math.PI / 2;
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x28251e });
+    const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (const side of [-1, 1]) {
+      heroOval(head, eyeMat, side * .115, -.005, .313, .037, .055, .019);
+      heroOval(head, shineMat, side * .115 - .009, .014, .332, .011, .013, .006);
+    }
+    heroOval(head, skinMat, 0, -.075, .335, .055, .052, .065);
+    const smile = heroPart(head, new THREE.TorusGeometry(.075, .009, 3, 12, Math.PI * .7), hairMat, 0, -.125, .305);
+    smile.rotation.z = Math.PI * 1.15;
 
-    // Arms
-    const armL = new THREE.Group(); armL.position.set(-0.40, 1.40, 0);
-    const armMeshL = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.34, 4, 8), shirtMat);
-    armMeshL.position.y = -0.22; armMeshL.castShadow = true;
-    const handL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), skinMat);
-    handL.position.y = -0.45;
-    armL.add(armMeshL, handL);
-    const armR = armL.clone(); armR.position.x = 0.40;
-
-    // Head + Cap + Eyes
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 16, 14), skinMat);
-    head.position.y = 1.82; head.castShadow = true;
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
-    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
-    eyeL.position.set(-0.1, 1.85, 0.28);
-    const eyeR = eyeL.clone(); eyeR.position.x = 0.1;
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), capMat);
-    cap.position.y = 1.87; cap.castShadow = true;
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.24), capMat);
-    visor.position.set(0, 1.87, 0.29); visor.rotation.x = 0.18;
-    const leafBadge = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 5), new THREE.MeshStandardMaterial({ color: 0x4ade80 }));
-    leafBadge.position.set(0, 2.02, 0.29); leafBadge.rotation.x = 0.5;
-
-    // Eco Backpack (visibly stacks mini waste orbs/cubes as you collect!)
-    const backpack = new THREE.Group();
-    backpack.position.set(0, 1.15, -0.34);
-    const packBox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.56, 0.62, 0.30),
-      new THREE.MeshStandardMaterial({ color: 0xf3751c, roughness: 0.7 })
-    );
-    packBox.castShadow = true;
-    backpack.add(packBox);
-    const packStack = new THREE.Group();
-    packStack.position.set(0, 0.32, -0.02);
-    backpack.add(packStack);
-
-    // Subtle soft player shadow/ring
-    const contact = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.35),
-      new THREE.MeshBasicMaterial({ map: TEX.glow, color: 0x261909, transparent: true, opacity: .78, depthWrite: false }));
-    contact.rotation.x = -Math.PI / 2;
-    contact.position.y = .056;
-    player.add(contact);
-    const playerRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.56, 0.66, 24),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })
-    );
-    playerRing.rotation.x = -Math.PI / 2;
-    playerRing.position.y = 0.06;
-
-    player.add(legL, legR, torso, stripe, armL, armR, head, eyeL, eyeR, cap, visor, leafBadge, backpack, playerRing);
-    player.scale.setScalar(1.13);
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(.319, 16, 10, 0, Math.PI * 2, 1.4, 1.18), shoeMat);
-    hair.position.set(0, 1.84, -.062);
-    player.add(hair);
-    const patch = new THREE.Mesh(new THREE.CircleGeometry(.177, 24), new THREE.MeshBasicMaterial({ color: 0xfff5df }));
-    patch.position.z = -.154;
+    const backpack = new THREE.Group(); backpack.position.set(0, .015, -.30);
+    torso.add(backpack);
+    heroOval(backpack, packTrimMat, 0, 0, -.08, .315, .375, .205);
+    heroOval(backpack, packMat, 0, .015, -.12, .30, .35, .19);
+    heroOval(backpack, packMat, 0, -.16, -.26, .24, .16, .075);
+    heroPart(backpack, new THREE.TorusGeometry(.105, .025, 6, 12, Math.PI), packTrimMat, 0, .34, -.035);
+    heroPart(backpack, new THREE.BoxGeometry(.20, .018, .025), creamMat, 0, -.04, -.32);
+    // Draw the three recycling arrows explicitly so the badge needs no system font.
+    const badgeCanvas = document.createElement('canvas'); badgeCanvas.width = badgeCanvas.height = 128;
+    const badgeCtx = badgeCanvas.getContext('2d');
+    badgeCtx.translate(64, 64);
+    badgeCtx.fillStyle = '#fff6db'; badgeCtx.beginPath(); badgeCtx.arc(0, 0, 58, 0, Math.PI * 2); badgeCtx.fill();
+    badgeCtx.fillStyle = '#30864d';
+    for (let i = 0; i < 3; i++) {
+      badgeCtx.save(); badgeCtx.rotate(i * Math.PI * 2 / 3);
+      badgeCtx.beginPath(); badgeCtx.moveTo(-26,-13); badgeCtx.lineTo(-8,-43); badgeCtx.lineTo(9,-43);
+      badgeCtx.lineTo(25,-15); badgeCtx.lineTo(34,-21); badgeCtx.lineTo(30,4); badgeCtx.lineTo(6,-2);
+      badgeCtx.lineTo(14,-8); badgeCtx.lineTo(0,-32); badgeCtx.lineTo(-15,-7); badgeCtx.closePath(); badgeCtx.fill();
+      badgeCtx.restore();
+    }
+    const badgeTex = new THREE.CanvasTexture(badgeCanvas); badgeTex.colorSpace = THREE.SRGBColorSpace;
+    const patch = heroPart(backpack, new THREE.CircleGeometry(.155, 20), new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true }), 0, .09, -.314);
     patch.rotation.y = Math.PI;
-    backpack.add(patch);
-    const badge = new THREE.Mesh(new THREE.SphereGeometry(.087, 10, 8), vestMat);
-    badge.scale.set(0.8, 1.5, .15); badge.rotation.z = .6;
-    badge.position.z = -.16;
-    backpack.add(badge);
+    const packStack = new THREE.Group(); packStack.position.set(0, -.17, -.335); backpack.add(packStack);
+
+    const contact = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.35),
+      new THREE.MeshBasicMaterial({ map: TEX.glow, color: 0x261909, transparent: true, opacity: .70, depthWrite: false }));
+    contact.rotation.x = -Math.PI / 2; contact.position.y = .056;
+    const playerRing = new THREE.Mesh(new THREE.RingGeometry(.56, .63, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .24, side: THREE.DoubleSide, depthWrite: false }));
+    playerRing.rotation.x = -Math.PI / 2; playerRing.position.y = .06;
+    // Batch static details by material inside each articulated body part.
+    const heroGeometries = new Set();
+    for (const group of [legL, legR, armL, armR, head, torso, backpack]) {
+      const batches = new Map();
+      for (const part of group.children.slice()) {
+        if (!part.isMesh) continue;
+        part.updateMatrix();
+        const geo = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
+        geo.applyMatrix4(part.matrix);
+        if (!batches.has(part.material)) batches.set(part.material, []);
+        batches.get(part.material).push(geo);
+        heroGeometries.add(part.geometry);
+        group.remove(part);
+      }
+      for (const [material, parts] of batches) {
+        const geometry = new THREE.BufferGeometry();
+        for (const attribute of ['position', 'normal', 'uv']) {
+          const size = parts[0].getAttribute(attribute).itemSize;
+          const array = new Float32Array(parts.reduce((sum, geo) => sum + geo.getAttribute(attribute).array.length, 0));
+          let offset = 0;
+          for (const geo of parts) {
+            const values = geo.getAttribute(attribute).array;
+            array.set(values, offset); offset += values.length;
+          }
+          geometry.setAttribute(attribute, new THREE.BufferAttribute(array, size));
+        }
+        heroPart(group, geometry, material);
+        parts.forEach(geo => geo.dispose());
+      }
+    }
+    heroGeometries.forEach(geometry => geometry.dispose());
+    player.add(legL, legR, torso, armL, armR, head, contact, playerRing);
+    player.scale.setScalar(1.13);
     scene.add(player);
 
     // Click target indicator ring on ground
@@ -2384,7 +2602,7 @@
       dustArr[i * 3 + 2] = (Math.random() - 0.5) * 44;
     }
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dustArr, 3));
-    const dustMat = new THREE.PointsMaterial({ color: 0xd0c6b5, size: 0.24, transparent: true, opacity: ENV_KEYS[0].dustOpacity });
+    const dustMat = new THREE.PointsMaterial({ color: 0xffe7ae, map: TEX.glow, size: .17, transparent: true, depthWrite: false, opacity: ENV_KEYS[0].dustOpacity });
     const dustPoints = new THREE.Points(dustGeo, dustMat);
     scene.add(dustPoints);
 
@@ -2470,6 +2688,7 @@
           && !isInsideRiver(x, z, .9)
           && !BRIDGE_ZS.some(bz => Math.abs(z - bz) < 2.2 && Math.abs(x - riverCenterX(bz)) < 4.5)
           && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + .95)
+          && !bushes.some(b => Math.hypot(b.position.x - x, b.position.z - z) < 1.45)
           && !existing.some(p => Math.hypot(p.x - x, p.z - z) < minDist);
       }
       // On maps without fixed bottles, put two items in the phone camera's field.
@@ -2577,12 +2796,13 @@
       return g;
     }
 
-    const sharedMaterials = new Set([grassMat, bridgeMat, postMat, barkMat, foliageMat, bushMat, rockMat, lilyMat, lotusMat]);
+    const sharedMaterials = new Set([grassMat, petalMat, bridgeMat, postMat, barkMat, foliageMat, bushMat, rockMat, lilyMat, lotusMat]);
 
     function disposeMeshes(root) {
       // Textures from TEX and the shared world materials outlive each level.
       const resources = new Set();
       root.traverse(obj => {
+        if (obj.isInstancedMesh) obj.dispose();
         if (obj.geometry) resources.add(obj.geometry);
         for (const mat of [obj.material].flat()) {
           if (mat && !sharedMaterials.has(mat)) resources.add(mat);
@@ -2728,16 +2948,13 @@
 
     function refreshBackpackVisual() {
       clearGroup(packStack);
-      const shown = Math.min(state.backpackItems.length, 15);
+      // Five small coloured pieces fill the lower pocket without covering the explorer.
+      const shown = Math.min(state.backpackItems.length, 5);
       for (let i = 0; i < shown; i++) {
-        const t = state.backpackItems[state.backpackItems.length - 1 - i];
-        const mini = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(0.115, 0),
-          new THREE.MeshStandardMaterial({ color: WASTE_TYPES[t].hex, roughness: 0.35 })
-        );
-        const col = i % 3;
-        const row = Math.floor(i / 3);
-        mini.position.set((col - 1) * 0.19, row * 0.16, (row % 2) * 0.08 - 0.04);
+        const type = state.backpackItems[state.backpackItems.length - 1 - i];
+        const mini = new THREE.Mesh(new THREE.DodecahedronGeometry(.046, 0),
+          new THREE.MeshStandardMaterial({ color: WASTE_TYPES[type].hex, roughness: .5 }));
+        mini.position.set((i - (shown - 1) / 2) * .075, 0, 0);
         packStack.add(mini);
       }
     }
@@ -2780,6 +2997,8 @@
       $('hud-level-badge').textContent = level.num;
       $('hud-level-name').textContent = level.name;
       $('mission').classList.toggle('ready', ready);
+      $('btn-deliver').hidden = !ready;
+      if (ready) $('level-toast').classList.remove('show');
       $('mission').title = ready ? 'Geri dönüşüm merkezine git' : 'Görevler ve harita';
       $('task-hub').hidden = !ready;
       $('task-waste').hidden = ready;
@@ -2899,6 +3118,7 @@
     let dropNoticeCooldown = 0;
     function startDropOffSequence() {
       state.mode = 'dropping';
+      $('btn-deliver').hidden = true;
       resetControls();
       state.route = [];
       $('hud').classList.add('hidden');
@@ -2946,6 +3166,7 @@
         audio.levelUp();
         showLevelCompleteScreen();
       }
+      audio.syncMusic();
     }
 
     function showLevelCompleteScreen() {
@@ -3088,6 +3309,7 @@
       resetControls();
       $('level-toast').classList.remove('show');
       $(id).showModal();
+      audio.syncMusic();
     }
 
     window.addEventListener('keydown', e => {
@@ -3103,6 +3325,7 @@
     window.addEventListener('keyup', e => { state.keys[e.code] = false; });
     window.addEventListener('blur', resetControls);
     document.addEventListener('visibilitychange', () => {
+      audio.syncMusic();
       if (!document.hidden) return;
       resetControls();
       if (canControl()) pauseGame();
@@ -3364,6 +3587,7 @@
       state.mode = 'playing';
       $('hud').classList.remove('hidden');
       loadLevel(level);
+      audio.syncMusic();
     }
 
     function pauseGame() {
@@ -3428,6 +3652,9 @@
       goTo(nearest(player.position, objectives()));
     });
     $('minimap-wrap').addEventListener('click', openMap);
+    $('btn-deliver').addEventListener('click', () => {
+      if (canControl() && isLevelReadyToDeposit()) goTo(hubTarget());
+    });
     $('mission').addEventListener('click', () => {
       if (isLevelReadyToDeposit()) goTo(hubTarget());
       else openMap();
@@ -3464,9 +3691,22 @@
       startGame(null);
     });
     const audioButtons = document.querySelectorAll('.audio-btn');
+    document.querySelectorAll('dialog').forEach(panel => panel.addEventListener('close', () => audio.syncMusic()));
+    function updateMusicButton() {
+      const enabled = audio.musicEnabled && !audio.muted;
+      $('btn-music').disabled = audio.muted;
+      $('btn-music').setAttribute('aria-pressed', enabled);
+      $('btn-music').querySelector('span').textContent = enabled ? 'Müzik açık' : 'Müzik kapalı';
+      audio.syncMusic();
+    }
+    $('btn-music').addEventListener('click', () => {
+      audio.musicEnabled = !audio.musicEnabled;
+      updateMusicButton();
+    });
     audioButtons.forEach(btn => btn.addEventListener('click', () => {
       const muted = audio.toggleMute();
       if (!muted) audio.unlock();
+      updateMusicButton();
       audioButtons.forEach(button => {
         button.setAttribute('aria-label', muted ? 'Sesi aç' : 'Sesi kapat');
         button.querySelector('use').setAttribute('href', muted ? '#mute' : '#sound');
@@ -3513,7 +3753,7 @@
       scene.fog.far = lerpNum(A.fogFar, B.fogFar, t);
 
       lerpColor(A.sunColor, B.sunColor, t, sunLight.color);
-      sunLight.intensity = lerpNum(A.sunIntensity, B.sunIntensity, t);
+      sunLight.intensity = 1.45 * lerpNum(A.sunIntensity, B.sunIntensity, t);
       lerpColor(A.hemiSky, B.hemiSky, t, hemiLight.color);
       lerpColor(A.hemiGround, B.hemiGround, t, hemiLight.groundColor);
       hemiLight.intensity = lerpNum(A.hemiInt, B.hemiInt, t);
@@ -3530,7 +3770,8 @@
         if (obj.visible) obj.scale.setScalar(size);
       }
       waterMesh.visible = waterMat.opacity > .01;
-      grassMat.color.copy(terrainMat.color).multiplyScalar(1.35);
+      grassMat.color.copy(terrainMat.color).multiplyScalar(1.1);
+      windTime.value = reducedMotion.matches ? 0 : elapsed;
       trees.forEach((tr, i) => {
         // Leave some branches bare at first. Reveal the player under foreground trees.
         const size = i % 3 ? fScale : Math.min(fScale, progress * .45);
@@ -3543,7 +3784,7 @@
       const bScale = lerpNum(A.bushScale, B.bushScale, t);
       bushes.forEach(b => grow(b, bScale));
 
-      const flScale = lerpNum(A.flowerScale, B.flowerScale, t);
+      const flScale = Math.sqrt(lerpNum(A.flowerScale, B.flowerScale, t));
       flowers.forEach(fl => grow(fl, flScale));
 
       const liScale = lerpNum(A.lilyVis, B.lilyVis, t);
@@ -3623,7 +3864,7 @@
       applyEnvironment(state.envProgress);
 
       // Water scrolling ripples
-      TEX.water.offset.y -= dt * (0.28 + state.envProgress * 0.09);
+      if (!reducedMotion.matches) TEX.water.offset.y -= dt * (.083 + state.envProgress * .009);
 
       // Drifting clouds
       clouds.forEach(c => {
@@ -3875,23 +4116,22 @@
         }
       }
 
-      // Character Walk / Idle Animation
-      if (moving) {
-        const swing = Math.sin(elapsed * 13.5);
-        legL.rotation.x = swing * 0.65;
-        legR.rotation.x = -swing * 0.65;
-        armL.rotation.x = -swing * 0.55;
-        armR.rotation.x = swing * 0.55;
-        torso.position.y = 1.12 + Math.abs(swing) * 0.05;
-        head.position.y = 1.82 + Math.abs(swing) * 0.05;
-      } else {
-        legL.rotation.x *= 0.82;
-        legR.rotation.x *= 0.82;
-        armL.rotation.x *= 0.82;
-        armR.rotation.x *= 0.82;
-        torso.position.y = 1.12 + Math.sin(elapsed * 2.8) * 0.02;
-        head.position.y = 1.82 + Math.sin(elapsed * 2.8) * 0.02;
-      }
+      // The face, cap and backpack each follow one rig, so details stay attached.
+      const stride = Math.sin(elapsed * 11.5);
+      const breathe = Math.sin(elapsed * 2.4) * .015;
+      const sway = moving ? stride * .025 : 0;
+      const bob = moving ? Math.abs(stride) * .045 : breathe;
+      const settle = Math.min(1, dt * 13);
+      legL.rotation.x += ((moving ? stride * .58 : 0) - legL.rotation.x) * settle;
+      legR.rotation.x += ((moving ? -stride * .58 : 0) - legR.rotation.x) * settle;
+      armL.rotation.x += ((moving ? -stride * .42 : .04) - armL.rotation.x) * settle;
+      armR.rotation.x += ((moving ? stride * .42 : .04) - armR.rotation.x) * settle;
+      torso.position.y = 1.12 + bob;
+      torso.rotation.z = sway;
+      head.position.y = 1.82 + bob;
+      head.rotation.z = sway * .45;
+      armL.position.y = armR.position.y = 1.36 + bob;
+      backpack.rotation.x = moving ? Math.abs(stride) * .035 : 0;
 
       // Click target ring fade
       if (targetRing.material.opacity > 0.01) {
