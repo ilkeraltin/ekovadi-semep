@@ -351,7 +351,22 @@ h3 { font-size: 17px; font-weight: 900 }
 .card b, .card strong { font-weight: 900 }
 .secondary { padding: 9px 15px; background: #e0eed6; border: 1px solid #aaca99 }
 .text-btn { text-decoration: underline; font-size: 15px; font-weight: 800 }
-.options { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center }
+#pause-overlay .card { grid-template-columns: 1fr 1fr; align-items: center; gap: 12px 8px }
+#pause-overlay .card > :not(#btn-instructions, #btn-restart) { grid-column: 1 / -1 }
+#btn-instructions { justify-self: end }
+#btn-restart { justify-self: start; padding-inline: 8px }
+.options { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); gap: 6px }
+.options button { flex-direction: column; gap: 4px; border-radius: 17px; padding: 9px 2px; font-size: clamp(12px, 3.3vw, 15px) }
+.options button[aria-pressed="false"] { background: #efeee2; color: #53645e; border-color: #b7bdb2 }
+.options button:disabled { cursor: default; opacity: .64 }
+@media (max-height: 460px), (max-width: 360px) {
+  #pause-overlay .card { padding: 12px 10px; gap: 7px }
+  #pause-overlay .kicker { padding-inline: 0; font-size: 11px }
+  #pause-overlay .primary { min-height: 46px; padding-block: 5px }
+  #pause-overlay h2 { font-size: 21px }
+  #btn-restart { font-size: 14px; padding-inline: 4px }
+  .options button { font-size: 12px; gap: 2px; padding-block: 7px }
+}
 .instructions { display: grid; gap: 12px; text-align: left; font-size: 15px }
 .instructions p { display: flex; gap: 12px }
 .instructions svg { color: #208152; margin-top: 2px }

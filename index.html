@@ -30,6 +30,7 @@
   </svg>
 
   <div id="canvas-container"></div>
+  <audio id="feedback" src="assets/feedback.mp3" preload="none"></audio>
   <audio id="theme" src="assets/vadi.mp3" loop preload="none"></audio>
   <div id="float-layer"></div>
   <div id="hover-tip"></div>
@@ -172,8 +173,9 @@
       <h2 id="pause-title">Oyun duraklatıldı</h2>
       <button class="primary"><svg><use href="#play"/></svg>Devam et</button>
       <div class="options">
-        <button class="secondary audio-btn" type="button"><svg><use href="#sound"/></svg><span>Ses açık</span></button>
+        <button class="secondary audio-btn" type="button" aria-pressed="true"><svg><use href="#sound"/></svg><span>Ses açık</span></button>
         <button class="secondary" id="btn-music" type="button" aria-pressed="true"><svg><use href="#music"/></svg><span>Müzik açık</span></button>
+        <button class="secondary" id="btn-effects" type="button" aria-pressed="true"><svg><use href="#spark"/></svg><span>Efektler açık</span></button>
       </div>
       <button class="secondary" id="btn-instructions" type="button"><svg><use href="#book"/></svg>Rehber</button>
       <button class="text-btn" id="btn-restart" type="button"><svg><use href="#redo"/></svg>Baştan başla</button>
@@ -258,7 +260,7 @@
   <script>
     'use strict';
     const $ = id => document.getElementById(id);
-    const APP_VERSION = 'v1.5.0';
+    const APP_VERSION = 'v1.6.0';
     $('start-version').textContent = APP_VERSION;
     $('help-version').textContent = APP_VERSION + ' · UNESCO-SEMEP';
     const loadingTimer = setTimeout(() => {
@@ -598,6 +600,8 @@
         this.ctx = null;
         this.muted = false;
         this.musicEnabled = true;
+        this.effectsEnabled = true;
+        this.clips = { tap: [0, .1], tok: [.2, .15], drop: [.4, .16], bubble: [.6, .16], rustle: [.8, .8] };
         this.theme = $('theme');
         this.offset = 0;
       }
@@ -605,20 +609,37 @@
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) {
-            this.ctx = new AC();
-            this.effects = this.ctx.createGain();
-            this.effects.gain.value = this.muted ? 0 : 1;
-            this.effects.connect(this.ctx.destination);
+            try { this.ctx = new AC(); } catch { return; }
+            this.resetEffects();
+            // The standalone builder embeds this short sprite as a data URL.
+            // Local folders may disallow file fetches, so every cue also has
+            // a synthesized attack which works immediately, even on first tap.
+            const url = $('feedback').src;
+            if (!url.startsWith('file:')) {
+              fetch(url).then(r => r.arrayBuffer()).then(data => this.ctx.decodeAudioData(data))
+                .then(buffer => { this.feedback = buffer; }).catch(() => {});
+            }
           }
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
+        if (this.ctx && ['suspended', 'interrupted'].includes(this.ctx.state)) {
           this.ctx.resume().catch(() => {});
         }
       }
       toggleMute() {
         this.muted = !this.muted;
-        if (this.effects) this.effects.gain.value = this.muted ? 0 : 1;
+        this.resetEffects();
         return this.muted;
+      }
+      resetEffects() {
+        // Detach any scheduled tails so they can't come back after unmuting.
+        if (!this.ctx) return;
+        this.effects?.disconnect();
+        this.effects = this.ctx.createGain();
+        this.effects.gain.value = this.muted || !this.effectsEnabled ? 0 : 1;
+        this.effects.connect(this.ctx.destination);
+      }
+      get quiet() {
+        return this.muted || !this.effectsEnabled || document.hidden || !this.ctx;
       }
       // Decode once on the web for gapless loops without HTTP range requests.
       // Native playback also works in folders where file:// fetch is restricted.
@@ -666,7 +687,7 @@
         source.start(0, this.offset);
       }
       tone(freq, dur, type = 'sine', vol = 0.14, delay = 0, slideTo = null) {
-        if (this.muted || !this.ctx) return;
+        if (this.quiet) return;
         const t = this.ctx.currentTime + delay;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -682,7 +703,7 @@
         osc.stop(t + dur + 0.02);
       }
       noise(dur, filterFreq = 1600, q = 1.2, vol = 0.09, delay = 0) {
-        if (this.muted || !this.ctx) return;
+        if (this.quiet) return;
         const t = this.ctx.currentTime + delay;
         const len = Math.floor(this.ctx.sampleRate * dur);
         const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -702,6 +723,72 @@
         filter.connect(gain);
         gain.connect(this.effects);
         src.start(t);
+      }
+      // Short, isolated Sound recordings in one gapless mono MP3. Each
+      // segment has its own tail and silence before the following attack.
+      sample(name, volume, speed = 1, delay = 0) {
+        if (this.quiet || !this.feedback) return;
+        const [offset, length] = this.clips[name];
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.feedback;
+        src.playbackRate.value = speed;
+        const gain = this.ctx.createGain();
+        gain.gain.value = volume;
+        src.connect(gain).connect(this.effects);
+        src.start(this.ctx.currentTime + delay, offset, length);
+      }
+      cue(name) {
+        if (this.muted || !this.effectsEnabled || document.hidden) return;
+        this.unlock();
+        if (this.quiet) return;
+        switch (name) {
+          case 'open':
+          case 'map':
+            this.sample('tap', .22, 1.1);
+            this.tone(365, .105, 'sine', .056, 0, 600);
+            if (name === 'map') this.noise(.19, 1350, .65, .052, .012);
+            break;
+          case 'pause':
+          case 'back':
+            this.sample('tok', .18, name === 'pause' ? .84 : 1);
+            this.tone(380, .106, 'sine', .052, 0, 220);
+            break;
+          case 'start':
+            this.sample('tap', .21);
+            this.tone(330, .15, 'sine', .075, 0, 520);
+            this.tone(785, .29, 'sine', .061, .068);
+            break;
+          case 'route':
+            this.sample('drop', .21, 1.12);
+            this.tone(530, .13, 'sine', .052, .015, 780);
+            break;
+          case 'blocked':
+            this.sample('tok', .14, .72);
+            this.tone(240, .16, 'triangle', .056, 0, 145);
+            break;
+          case 'combo':
+            this.sample('bubble', .14, 1.26, .075);
+            this.tone(785, .19, 'sine', .055, .085);
+            this.tone(1175, .25, 'sine', .047, .15);
+            break;
+          case 'stream':
+            this.sample('drop', .18, .86, .05);
+            this.sample('bubble', .16, 1.12, .13);
+            this.tone(630, .18, 'sine', .056, .14, 1050);
+            break;
+          case 'ready':
+            this.sample('rustle', .115, 1.28);
+            this.tone(523, .24, 'triangle', .063, .055);
+            this.tone(785, .33, 'sine', .082, .145);
+            this.tone(1046, .52, 'sine', .075, .235);
+            break;
+          case 'reveal':
+            this.noise(.56, 1100, .65, .045);
+            this.sample('rustle', .18, .86);
+            this.tone(660, .65, 'sine', .037, .1);
+            this.tone(990, .72, 'sine', .031, .22);
+            break;
+        }
       }
       pickup(type) {
         this.unlock();
@@ -3126,6 +3213,7 @@
       const taskTotal = level.riverBottles?.length || level.miniTask?.count;
       $('hud-level-badge').textContent = level.num;
       $('hud-level-name').textContent = level.name;
+      if (ready && $('btn-deliver').hidden && state.mode === 'playing') audio.cue('ready');
       $('mission').classList.toggle('ready', ready);
       $('btn-deliver').hidden = !ready;
       if (ready) $('level-toast').classList.remove('show');
@@ -3169,8 +3257,14 @@
       state.totalTrees += info.treeShare;
 
       audio.pickup(item.type);
+      // A single reward accent even when the last bottle also earns a combo.
       if (item.shore && riverCount() === LEVELS[state.levelIdx].riverBottles.length) {
+        audio.cue('stream');
         showToast('Deredeki tüm şişeleri topladın!');
+      } else if (state.comboCount === 3) {
+        audio.cue('combo');
+      } else if (item.shore) {
+        audio.sample('bubble', .19, .88, .055);
       }
       spawnFloatText(item.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)),
         bonus ? `+${pts} ${info.label}! 🔥` : `+${pts} ${info.label}`,
@@ -3213,6 +3307,7 @@
       task.done = true;
       state.score += 50;
       audio.miniTask(task.type);
+      if (task.type === 'sapling') audio.sample('rustle', .13, 1.26);
       spawnBurst(task.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)), 0x4ade80, 14);
 
       if (task.type === 'sapling') {
@@ -3345,6 +3440,8 @@
     }
 
     function frameImpact() {
+      camera.fov = camera.aspect < 1 ? 59 : 54;
+      camera.updateProjectionMatrix();
       const {x, z, angle, shot} = impact;
       const y = (state.levelIdx === 1 ? currentMap.riverLevel : terrainHeight(x, z)) + shot.height;
       const span = Math.max(shot.span, shot.width / camera.aspect);
@@ -3369,13 +3466,14 @@
       audio.syncMusic();
     }
 
-    function updateImpact(dt) {
+    function updateImpact(dt, skipping = false) {
       const {shot} = impact;
       const time = impact.time = Math.min(IMPACT_SECONDS, impact.time + dt);
       const progress = reducedMotion.matches ? Number(time >= 2.4) : smoothstep(1.35, 3.65, time);
       const after = progress >= .5;
       if (impact.after !== after) {
         impact.after = after;
+        if (after && !skipping) audio.cue('reveal');
         $('impact-stage').textContent = (state.levelIdx + 1) + '. bölüm · ' + (after ? 'Sonra' : 'Önce');
         $('impact-title').textContent = after ? shot.after : shot.before;
         $('impact-detail').textContent = after ? shot.detail : '';
@@ -3417,7 +3515,8 @@
     function finishImpact() {
       if (state.mode !== 'impact') return;
       if (impact.time < IMPACT_SECONDS) {
-        updateImpact(IMPACT_SECONDS);
+        audio.cue('back');
+        updateImpact(IMPACT_SECONDS, true);
         applyEnvironment(state.envProgress);
         renderer.render(scene, camera);
       }
@@ -3430,6 +3529,7 @@
     $('impact-skip').addEventListener('click', finishImpact);
     document.querySelectorAll('[data-rewatch]').forEach(btn => btn.addEventListener('click', () => {
       btn.closest('dialog').close();
+      audio.cue('start');
       startImpact();
     }));
 
@@ -3475,12 +3575,14 @@
     const paused = () => document.querySelector('dialog[open]') !== null;
     const canControl = () => state.mode === 'playing' && !paused();
 
-    function goTo(point) {
+    function goTo(point, feedback = true) {
       const route = planner.findPath(player.position, point.shore || point);
       if (!route.length) {
+        if (feedback) audio.cue('blocked');
         showToast('Yol kapalı. Yakın bir nokta seç.');
         return;
       }
+      if (feedback) audio.cue('route');
       state.route = route;
       const goal = route[route.length - 1];
       targetRing.position.set(goal.x, walkableHeight(goal.x, goal.z) + .1, goal.z);
@@ -3503,20 +3605,23 @@
         hoverTip.textContent = obj.userData.label || obj.userData.miniLabel;
       }
       if (!move) return;
-      if (obj) return goTo(obj.userData.shore || obj.position);
+      // A sustained mouse drag updates the route repeatedly, with one sound
+      // on the initial destination. Hover and pinch never select a route.
+      const select = point => goTo(point, e.type !== 'pointermove');
+      if (obj) return select(obj.userData.shore || obj.position);
       // A fingertip can land inside the ring without hitting the thin bottle mesh.
       if (LEVELS[state.levelIdx].riverBottles) {
         const water = raycaster.intersectObject(waterMesh)[0]?.point;
         const bottle = water && state.wasteItems.find(w => w.shore && !w.collected &&
           Math.hypot(w.x - water.x, w.z - water.z) < 1);
-        if (bottle) return goTo(bottle);
+        if (bottle) return select(bottle);
       }
-      if (raycaster.intersectObject(hubGroup).some(hit => hit.object !== beacon && hit.object.parent.visible)) return goTo(hubTarget());
+      if (raycaster.intersectObject(hubGroup).some(hit => hit.object !== beacon && hit.object.parent.visible)) return select(hubTarget());
       // Intersect the actual sloping ground instead of projecting onto sea level.
       const pt = raycaster.intersectObject(terrain)[0]?.point;
       if (!pt) return;
       const scale = Math.min(1, (WORLD_RADIUS - 1.2) / Math.hypot(pt.x, pt.z));
-      goTo({ x: pt.x * scale, z: pt.z * scale });
+      select({ x: pt.x * scale, z: pt.z * scale });
     }
 
     function setZoom(value) {
@@ -3573,6 +3678,7 @@
       resetControls();
       $('level-toast').classList.remove('show');
       $(id).showModal();
+      audio.cue(id === 'map-overlay' ? 'map' : id === 'pause-overlay' ? 'pause' : 'open');
       audio.syncMusic();
     }
 
@@ -3596,6 +3702,7 @@
     document.addEventListener('visibilitychange', () => {
       audio.syncMusic();
       if (!document.hidden) return;
+      audio.resetEffects();
       resetControls();
       if (canControl()) pauseGame();
     });
@@ -3853,6 +3960,7 @@
     }
 
     function beginLevel(level) {
+      audio.cue('start');
       state.mode = 'playing';
       $('hud').classList.remove('hidden');
       loadLevel(level);
@@ -3911,7 +4019,7 @@
         x: (e.clientX - rect.left - rect.width / 2) * scale,
         z: (e.clientY - rect.top - rect.height / 2) * scale
       };
-      if (Math.hypot(point.x, point.z) > WORLD_RADIUS) return;
+      if (Math.hypot(point.x, point.z) > WORLD_RADIUS) return audio.cue('blocked');
       const target = nearest(point, [...objectives(), hubTarget()]);
       $('map-overlay').close();
       goTo(Math.hypot(point.x - target.x, point.z - target.z) < 2.25 ? target : point);
@@ -3944,7 +4052,6 @@
     const checkpoint = readCheckpoint();
     if (checkpoint) $('btn-start').querySelector('span').textContent = 'Devam et · ' + (checkpoint.level + 1) + '. bölüm';
     $('btn-start').addEventListener('click', () => {
-      audio.unlock();
       startGame(checkpoint);
       animate();
     }, { once: true });
@@ -3960,27 +4067,54 @@
       startGame(null);
     });
     const audioButtons = document.querySelectorAll('.audio-btn');
-    document.querySelectorAll('dialog').forEach(panel => panel.addEventListener('close', () => audio.syncMusic()));
-    function updateMusicButton() {
-      const enabled = audio.musicEnabled && !audio.muted;
-      $('btn-music').disabled = audio.muted;
-      $('btn-music').setAttribute('aria-pressed', enabled);
-      $('btn-music').querySelector('span').textContent = enabled ? 'Müzik açık' : 'Müzik kapalı';
+    document.querySelectorAll('dialog').forEach(panel => {
+      // Form submission and Escape represent user dismissals. Programmatic
+      // closes (route selection, restart) already have their own sound.
+      if (panel.querySelector('form')) {
+        const dismiss = () => audio.cue('back');
+        panel.addEventListener('submit', dismiss);
+        panel.addEventListener('cancel', dismiss);
+      }
+      panel.addEventListener('close', () => audio.syncMusic());
+    });
+    function updateSoundButtons() {
+      for (const [id, label, enabled] of [
+        ['btn-music', 'Müzik', audio.musicEnabled],
+        ['btn-effects', 'Efektler', audio.effectsEnabled]
+      ]) {
+        const on = enabled && !audio.muted;
+        $(id).disabled = audio.muted;
+        $(id).setAttribute('aria-pressed', on);
+        $(id).querySelector('span').textContent = label + (on ? ' açık' : ' kapalı');
+      }
       audio.syncMusic();
     }
     $('btn-music').addEventListener('click', () => {
       audio.musicEnabled = !audio.musicEnabled;
-      updateMusicButton();
+      audio.cue(audio.musicEnabled ? 'open' : 'back');
+      updateSoundButtons();
+    });
+    $('btn-effects').addEventListener('click', () => {
+      audio.effectsEnabled = !audio.effectsEnabled;
+      audio.resetEffects();
+      if (audio.effectsEnabled) audio.cue('open');
+      updateSoundButtons();
     });
     audioButtons.forEach(btn => btn.addEventListener('click', () => {
       const muted = audio.toggleMute();
-      if (!muted) audio.unlock();
-      updateMusicButton();
+      if (!muted) {
+        audio.unlock();
+        audio.cue('open');
+      }
+      updateSoundButtons();
       audioButtons.forEach(button => {
         button.setAttribute('aria-label', muted ? 'Sesi aç' : 'Sesi kapat');
         button.querySelector('use').setAttribute('href', muted ? '#mute' : '#sound');
         const text = button.querySelector('span');
-        if (text) text.textContent = muted ? 'Ses kapalı' : 'Ses açık';
+        if (text) {
+          button.setAttribute('aria-pressed', !muted);
+          text.textContent = muted ? 'Ses kapalı' : 'Ses açık';
+        }
       });
     }));
 
@@ -4105,16 +4239,19 @@
     const cameraGoal = new THREE.Vector3();
     function followPlayer(amount) {
       const p = player.position;
-      const portrait = camera.aspect < 1;
-      const fov = portrait ? 59 : 54;
+      if (impact) return;
+      // Elevated chase view. Keep the explorer just below centre and show
+      // enough of both banks on tall phones without shrinking the avatar on tablets.
+      const portrait = 1 - smoothstep(.65, 1.25, camera.aspect);
+      const fov = lerpNum(57, 63, portrait);
       if (camera.fov !== fov) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }
-      if (impact) return;
-      const distance = (portrait ? 14 : 12) * camZoom;
-      const pitch = (portrait ? .251 : .226) + Math.max(0, camZoom - 1) * .18;
-      const height = 1.14 + distance * Math.tan(pitch + (portrait ? .202 : .165));
+      const distance = (10.3 + 1.6 * (1 - smoothstep(.45, .72, camera.aspect))) * camZoom;
+      const pitch = THREE.MathUtils.degToRad(18 + 2 * portrait + (camZoom - 1) * 12);
+      const framing = Math.atan(.28 * Math.tan(fov * Math.PI / 360));
+      const height = 1.14 + distance * Math.tan(pitch + framing);
       cameraGoal.set(p.x, p.y + height, p.z + distance);
       camera.position.lerp(cameraGoal, amount);
       camera.rotation.set(-pitch, 0, 0);

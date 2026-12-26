@@ -1,4 +1,4 @@
-# EkoVadi · UNESCO-SEMEP (v1.5.0)
+# EkoVadi · UNESCO-SEMEP (v1.6.0)
 
 Su, ekosistem ve teknoloji temalı, tarayıcıda çalışan üç boyutlu bir geri dönüşüm oyunu. Beş bölüm boyunca 140 atığı topla, vadiyi canlandır ve her bölümün sonunda atıkları geri dönüşüm merkezine götür.
 
@@ -21,11 +21,15 @@ Yerel bir sunucuda denemek için proje klasöründe `python3 -m http.server 8000
 
 Atıklar ve görevler yaklaştığında etkinleşir. Haritada renkli daireler atıkları, elmaslar ek görevleri, yeşil merkez geri dönüşüm noktasını gösterir. Bir hedef seçtiğinde karakterin engellerin çevresinden yürür ve nehri köprülerden geçer. Yön çubuğu veya klavye ile istediğin anda rotadan çıkabilirsin.
 
+**Kamera** karakteri arkadan ve hafif yukarıdan takip eder. Dikey telefonlarda iki kıyıyı da görebilmen için kamera biraz daha yukarıdan ve geniş açıyla bakar. Ekranı çevirdiğinde kadraj otomatik ayarlanır.
+
 **Görevler tamamlandı!** Son atık çantaya girip tüm görevler bitince ekranda **Şimdi merkeze git** düğmesi belirir. Dokununca karakter geri dönüşüm merkezine yürür ve atıkları kutulara ayırır.
 
 **Vadide ne değişti?** Atıkları teslim ettikten sonra altı saniye boyunca aynı yeri bölümün başındaki ve sonundaki hâliyle görürsün. **Geç** düğmesi veya Esc seni sonuçlara götürür. **Değişimi tekrar izle** ile sahneyi yeniden izleyebilirsin. Puan ve ilerleme yalnızca teslimatta kaydedilir. Hareketi azalt ayarı açıksa sahne iki görüntü arasında doğrudan geçiş yapar.
 
-**Müzik ve ses** · Oyun başladığında EkoVadi için Sound ile hazırlanan 96 saniyelik enstrümantal *Vadi Esintisi* düşük sesle çalar. Duraklatma menüsünden müziği tek başına kapatabilirsin. Hoparlör düğmesi tüm sesleri yönetir. Müzik hem tek dosyalık sürüme hem de çevrimdışı önbelleğe dahildir.
+**Müzik ve ses** · Oyun başladığında EkoVadi için Sound ile hazırlanan 96 saniyelik enstrümantal *Vadi Esintisi* düşük sesle çalar. Duraklatma menüsünden müzik ve efektleri ayrı ayrı açıp kapatabilirsin. Hoparlör düğmesi o oturumdaki seçimlerini koruyarak tüm sesleri birlikte yönetir.
+
+Menüler, rota seçimi, seri bonusu, merkeze dönme zamanı ve bölüm sonundaki değişimler için kısa sesler kullanılır. Web Audio ile üretilen efektlere Sound ile hazırlanan kısa dokunuş, damla ve hışırtı sesleri eşlik eder. Bu kayıtlar (`assets/feedback.mp3`) tek dosyalık sürüme ve çevrimdışı önbelleğe dahildir. Proje klasöründen `index.html` doğrudan açıldığında tarayıcının yerel dosya erişim kısıtları nedeniyle efektlerin yalnızca Web Audio katmanı çalar.
 
 **Dereyi temizlemek için** ikinci bölümde suyun üstündeki şişeye veya haritadaki sarı noktasına dokun. Karakterin kıyıya yürür ve şişeyi otomatik olarak toplar. Kendin de kıyıya yaklaşabilirsin. Dere sayacındaki 5 şişe, bölümdeki 24 atığın içindedir.
 
