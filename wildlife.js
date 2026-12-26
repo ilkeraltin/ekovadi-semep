@@ -104,28 +104,28 @@ const EkoWildlife = (() => {
     return mesh;
   }
 
-  function create(scene, compact, riverCenterX, riverHalfWidth) {
-    const birds = batch(scene, swallow, compact ? 8 : 12, [0xffffff, 0xc9ecff]);
-    const butterflies = batch(scene, butterfly, compact ? 16 : 26, [0xffac1d, 0xff6aaf, 0x43edff, 0xffed59]);
-    const fish = batch(scene, minnow, compact ? 12 : 15, [0xffffff, 0xffd8bf, 0xfff9db]);
+  function create(scene, riverCenterX, riverHalfWidth) {
+    // These are limits for the entire map, even on wide screens.
+    const birds = batch(scene, swallow, 2, [0xffffff, 0xc9ecff]);
+    const butterflies = batch(scene, butterfly, 3, [0xffbc51, 0xff98b1, 0x8bdce0]);
+    const fish = batch(scene, minnow, 3, [0xffffff, 0xffd8bf, 0xfff9db]);
     // The river does not write depth. Blend once after the water, retaining
     // depth testing against the banks, bridges and lilies.
     fish.material.transparent = true;
     fish.material.forceSinglePass = true;
-    fish.material.opacity = .86;
+    fish.material.opacity = .72;
     fish.renderOrder = 1;
 
     const pose = new THREE.Object3D();
     const patches = [];
     function setMeadow(flowers, spawn) {
-      // Start with flowers near the trail, then spread out across the meadow.
+      // Leave the starting view clear and use widely separated flower patches.
       patches.length = 0;
-      const remaining = flowers.map(f => f.position);
-      const distance = p => (p.x - spawn[0]) ** 2 + (p.z - spawn[1] + 2) ** 2;
-      remaining.sort((a,b) => distance(a) - distance(b));
-      while (remaining.length && patches.length < butterflies.instanceMatrix.count) {
-        const next = remaining.findIndex(p => patches.every(q => p.distanceToSquared(q) > 10));
-        patches.push(remaining.splice(Math.max(0, next), 1)[0]);
+      for (const {position: p} of flowers) {
+        if (Math.hypot(p.x - spawn[0], p.z - spawn[1]) < 6) continue;
+        if (patches.some(q => p.distanceToSquared(q) < 100)) continue;
+        patches.push(p);
+        if (patches.length === butterflies.instanceMatrix.count) break;
       }
     }
 
@@ -152,58 +152,52 @@ const EkoWildlife = (() => {
       population(birds, flock);
       for (let i = 0; i < birds.count; i++) {
         // Bank into the turn and alternate short bursts of flight with gliding.
-        const lane = i % 3;
-        const a = time * (.32 + lane * .05) + i * 2.4;
-        const radius = 13 + lane * 2;
+        const a = time * (.23 + i * .04) + i * 2.4;
+        const radius = 13 + i * 2;
         let x = Math.sin(a) * radius;
-        let z = (1 - lane) * 10 + 6 * Math.cos(a);
-        let y = 5.1 + .75 * lane + .65 * Math.sin(a * 2 + i);
+        let z = -i * 11 + 6 * Math.cos(a);
+        let y = 6.7 + .75 * i + .45 * Math.sin(a * 2 + i);
         let yaw = Math.atan2(radius*Math.cos(a), -6*Math.sin(a));
         // One swallow crosses behind the new tree during the planting film.
         if (i === 0 && meadowShot) {
           x = meadowShot.x + (4.4 - time) * 2.65;
           y = meadowShot.y + 3.15 + .24 * Math.sin(a*4);
-          z = meadowShot.z - 1.8;
+          z = meadowShot.z - 3.5;
           yaw = -Math.PI/2;
         }
         const range = (x-camera.x)**2 + (y-camera.y)**2 + (z-camera.z)**2;
-        const size = Math.min(1, flock-i) * THREE.MathUtils.smoothstep(range, 16, 49);
+        const size = .65 * Math.min(1, flock-i) * THREE.MathUtils.smoothstep(range, 64, 144);
         const beat = .16 + Math.sin(time*11 + i) * Math.max(0, Math.cos(a*3)) * .81;
         place(birds, i, x,y,z, yaw, .21, size, beat);
       }
 
-      const swarm = butterflyLife * patches.length;
+      const swarm = Math.min(meadowShot ? 1 : patches.length, butterflyLife * patches.length);
       population(butterflies, swarm);
       for (let i = 0; i < butterflies.count; i++) {
-        const a = time * (1.15 + i % 3 * .19) + i * 2.4;
+        const a = time * (.85 + i * .12) + i * 2.4;
         const home = patches[i];
-        let x = home.x + .94 * Math.cos(a), z = home.z + .65 * Math.sin(a);
-        let y = home.y + 1.02 + .36 * Math.sin(a*1.7);
-        let size = Math.min(1, swarm-i) * (.84 + .08 * (i % 3));
-        if (meadowShot && i < 2) {
-          x = meadowShot.x + (i ? 1 : -1) * (1 + .35 * Math.sin(a));
-          y = meadowShot.y + 1.25 + .62 * Math.sin(a*1.3);
-          z = meadowShot.z + .62 * Math.cos(a);
-          size *= meadowShot.growth;
-        }
-        place(butterflies, i, x,y,z, -a, .3*Math.sin(a), size, .79 + .52*Math.sin(time*15+i));
+        const x = (meadowShot ? meadowShot.x - 1.15 : home.x) + .5 * Math.cos(a);
+        const z = (meadowShot ? meadowShot.z - .5 : home.z) + .42 * Math.sin(a);
+        const y = (meadowShot || home).y + .83 + .21 * Math.sin(a*1.7);
+        const range = (x-camera.x)**2 + (y-camera.y)**2 + (z-camera.z)**2;
+        const size = .58 * Math.min(1, swarm-i) *
+          (meadowShot ? meadowShot.growth : THREE.MathUtils.smoothstep(range, 49, 100));
+        place(butterflies, i, x,y,z, -a, .3*Math.sin(a), size, .79 + .52*Math.sin(time*11+i));
       }
 
-      // Three shoals circle inside the bends. Face the tangent of the actual
-      // river curve, including as each fish turns around at either end.
+      // One fish per bend, following the tangent of the river.
       population(fish, clean > 0 ? fish.instanceMatrix.count : 0);
       for (let i = 0; i < fish.count; i++) {
-        const group = i % 3;
-        const a = time * (.39 + group*.036) + Math.floor(i/3) * Math.PI * 2 / (fish.count/3) + group * .55;
-        const center = (group-1) * 13.5;
-        const z = center + 4.45 * Math.sin(a);
+        const a = time * (.32 + i*.02) + i * .75;
+        const center = (i-1) * 13.5;
+        const z = center + 3.3 * Math.sin(a);
         const width = riverHalfWidth(z) * .33;
         const x = riverCenterX(z) + width * Math.cos(a);
-        const dz = 4.45 * Math.cos(a);
+        const dz = 3.3 * Math.cos(a);
         const dx = (riverCenterX(z+.05) - riverCenterX(z-.05)) * 10 * dz - width * Math.sin(a);
         const beat = Math.sin(time*9 + i);
         place(fish, i, x, waterY-.14, z, Math.atan2(dx,dz) + .084*beat, 0,
-          clean * (.88 + .07 * (i%4)), .65*beat);
+          clean * .7, .65*beat);
       }
     }
     return { setMeadow, update };

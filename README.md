@@ -1,4 +1,4 @@
-# EkoVadi · UNESCO-SEMEP (v1.8.0)
+# EkoVadi · UNESCO-SEMEP (v1.8.1)
 
 Su, ekosistem ve teknoloji temalı, tarayıcıda çalışan üç boyutlu bir geri dönüşüm oyunu. Beş bölüm boyunca 140 atığı topla, vadiyi canlandır ve her bölümün sonunda atıkları geri dönüşüm merkezine götür.
 
@@ -57,7 +57,7 @@ Oyun HTML, CSS ve JavaScript kullanır. Three.js r160 ve Nunito yerel olarak pak
 
 Sound ile hazırlanan çim ve ahşap adımları, dere, yaprak ve kuş kayıtları tek bir ses dosyasında birleştirildi. `assets/nature.js`, bu MP3 kaydını ve her sesin saniye cinsinden başlangıç ve süresini içerir. Böylece klasörden doğrudan açılan oyun da kayıtları yerel ağ isteği olmadan çözebilir.
 
-`wildlife.js` her tür için bir Three.js `InstancedMesh` kullanır. Kanatlar ve kuyruklar aynı modelin parçasıdır. Mobilde aynı anda en fazla 8 kırlangıç, 16 kelebek ve 12 balık çizilir. Canlılar var olan oyun döngüsünde güncellenir.
+`wildlife.js` her tür için bir Three.js `InstancedMesh` kullanır. Kanatlar ve kuyruklar aynı modelin parçasıdır. Telefon ve bilgisayarda tüm haritada en fazla 2 kırlangıç, 3 kelebek ve 3 balık bulunur. Canlılar var olan oyun döngüsünde güncellenir.
 
 Klasör sürümü güncellenirken `sw.js` içindeki `RELEASE` değerini değiştir ve yeni yerel dosyaları `ASSETS` listesine ekle. Önce dosyaları, sonra hizmet çalışanını güncelle. Açık oyun sekmeleri kapanınca yeni önbellek devreye girer. Tek dosyalık sürümü kaynaklardan tekrar oluştur.
 

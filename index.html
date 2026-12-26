@@ -262,7 +262,7 @@
   <script>
     'use strict';
     const $ = id => document.getElementById(id);
-    const APP_VERSION = 'v1.8.0';
+    const APP_VERSION = 'v1.8.1';
     $('start-version').textContent = APP_VERSION;
     $('help-version').textContent = APP_VERSION + ' · UNESCO-SEMEP';
     const loadingTimer = setTimeout(() => {
@@ -2910,7 +2910,7 @@
     const dustPoints = new THREE.Points(dustGeo, dustMat);
     scene.add(dustPoints);
 
-    const wildlife = EkoWildlife.create(scene, compact, riverCenterX, riverHalfWidth);
+    const wildlife = EkoWildlife.create(scene, riverCenterX, riverHalfWidth);
     let streamCleanAt = Infinity;
 
     // =========================================================================
@@ -4303,7 +4303,7 @@
 
       const still = reducedMotion.matches;
       // The replay restores all bottles. Wait for the last one to leave the
-      // water before revealing the shoals, independently of the saved score.
+      // water before revealing the fish, independently of the saved score.
       const clean = impact && state.levelIdx === 1
         ? (still ? impact.growth : smoothstep(3.5, 4.1, impact.time))
         : (still ? Number(elapsed >= streamCleanAt) : smoothstep(.08, .72, elapsed - streamCleanAt));
