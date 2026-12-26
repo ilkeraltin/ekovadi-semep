@@ -1,4 +1,4 @@
-# EkoVadi — UNESCO-SEMEP Çevre ve Geri Dönüşüm Oyunu
+# EkoVadi — UNESCO-SEMEP Çevre ve Geri Dönüşüm Oyunu (`v1.2.0`)
 
 **Ana Tema:** *"İklim Değişikliğinde Dirençli Yaşam Alanları için Su, Ekosistem, Teknoloji Odaklı Çözümler"*
 

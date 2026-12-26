@@ -696,6 +696,43 @@
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
     }
 
+    /* Version Badge */
+    .version-chip {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: rgba(215, 240, 228, 0.78);
+      background: rgba(12, 24, 20, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 3px 9px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    #hud-version {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 21;
+      pointer-events: none;
+    }
+
+    #start-version {
+      position: absolute;
+      right: 16px;
+      bottom: 14px;
+    }
+
+    .help-version-row {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(183, 212, 199, 0.82);
+    }
+
     /* Mobile Virtual Joystick (Bottom-Right) */
     #joystick-zone {
       position: fixed;
@@ -753,6 +790,7 @@
       .backpack-bar { font-size: 11.5px; padding: 6px 11px; margin-bottom: 104px; }
       .nudge-banner { font-size: 12px; padding: 7px 13px; }
       .glass-panel { padding: 9px 11px; border-radius: 14px; }
+      #hud-version { top: auto; bottom: 12px; left: 50%; font-size: 10px; padding: 2px 8px; }
     }
   </style>
 </head>
@@ -773,6 +811,7 @@
 
   <!-- In-Game HUD -->
   <div id="hud" class="hidden">
+    <span class="version-chip" id="hud-version">v1.2.0</span>
     <div class="hud-top">
       <div class="glass-panel">
         <div class="level-header">
@@ -850,6 +889,7 @@
       </div>
       <button class="btn-primary" id="btn-start">▶ OYUNA BAŞLA</button>
     </div>
+    <span class="version-chip" id="start-version">v1.2.0</span>
   </div>
 
   <!-- Level Complete Overlay -->
@@ -898,6 +938,7 @@
       <div style="text-align:center;">
         <button class="btn-primary" id="btn-close-help" style="padding:11px 28px;font-size:15px;">Oyuna Dön</button>
       </div>
+      <div class="help-version-row" id="help-version">Sürüm: v1.2.0 · UNESCO-SEMEP</div>
     </div>
   </div>
 
@@ -907,6 +948,11 @@
     // =========================================================================
     // 1. CONFIG, LEVEL DEFINITIONS & ENVIRONMENT KEYFRAMES
     // =========================================================================
+    const APP_VERSION = 'v1.2.0';
+    document.getElementById('hud-version').textContent = APP_VERSION;
+    document.getElementById('start-version').textContent = APP_VERSION;
+    document.getElementById('help-version').textContent = `Sürüm: ${APP_VERSION} · UNESCO-SEMEP`;
+
     const WASTE_TYPES = {
       paper:   { label: 'Kağıt',   color: '#3b82f6', hex: 0x3b82f6, binIndex: 0, points: 10, waterL: 26, co2Kg: 0.45, treeShare: 0.04 },
       metal:   { label: 'Metal',   color: '#94a3b8', hex: 0x94a3b8, binIndex: 1, points: 15, waterL: 18, co2Kg: 1.15, treeShare: 0.01 },
